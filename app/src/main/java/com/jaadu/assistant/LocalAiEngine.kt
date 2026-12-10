@@ -87,6 +87,10 @@ class LocalAiEngine(context: Context) {
                 if (!ready || engine == null) {
                     throw IllegalStateException("No local AI model is loaded. Import a compatible .litertlm model first.")
                 }
+                if (agentId == "collaborate") {
+                    callback(true, runCollaboration(message, historyJson))
+                    return@execute
+                }
                 val activeConversation = getOrCreateConversation(historyJson, agentId)
                 val answer = activeConversation.sendMessage(message).toString().trim()
                 if (answer.isBlank()) throw IllegalStateException("The local model returned an empty answer.")
@@ -112,6 +116,51 @@ class LocalAiEngine(context: Context) {
             } catch (error: Throwable) {
                 callback(false, "Vision error: ${error.message ?: error.javaClass.simpleName}")
             }
+        }
+    }
+
+    private fun runCollaboration(task: String, historyJson: String): String {
+        runCatching { conversation?.close() }
+        conversation = null
+        activeAgentId = null
+        val reports = AgentRegistry.collaborationTeam().map { profile ->
+            var specialist: Conversation? = null
+            try {
+                specialist = engine!!.createConversation(
+                    ConversationConfig(
+                        systemInstruction = Contents.of(profile.systemInstruction),
+                        initialMessages = parseHistory(historyJson)
+                    )
+                )
+                val report = specialist.sendMessage(
+                    "Analyze this user task from your specialist role. Give a concise report with useful findings, risks, and recommendations. Do not claim to execute actions.\n\nUSER TASK:\n" + task
+                ).toString().trim()
+                "[" + profile.title + "]\n" + report.take(2200)
+            } catch (error: Throwable) {
+                "[" + profile.title + "] Could not complete this pass: " + (error.message ?: error.javaClass.simpleName)
+            } finally {
+                runCatching { specialist?.close() }
+            }
+        }
+        val synthesis = engine!!.createConversation(
+            ConversationConfig(
+                systemInstruction = Contents.of(
+                    AgentRegistry.get("head").systemInstruction +
+                        " You are now synthesizing specialist reports from a sequential collaboration. Resolve contradictions, remove duplication, and produce one practical answer. Do not imply that the specialist roles are separate AI models."
+                ),
+                initialMessages = parseHistory(historyJson)
+            )
+        )
+        return try {
+            synthesis.sendMessage(
+                "User task:\n" + task + "\n\nSpecialist reports:\n" +
+                    reports.joinToString("\n\n") +
+                    "\n\nSynthesize these reports into one clear answer for the user."
+            ).toString().trim().also { answer ->
+                if (answer.isBlank()) throw IllegalStateException("The Head Agent returned an empty synthesis.")
+            }
+        } finally {
+            runCatching { synthesis.close() }
         }
     }
 

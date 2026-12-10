@@ -13,6 +13,11 @@ The current debug APK targets 64-bit ARM Android devices (arm64-v8a).
 3. Return to JAADU, tap IMPORT, and select the downloaded file.
 4. Once loaded, local text chat runs on-device without a paid API key.
 
+## Online image creation
+1. Tap IMAGE LAB to open the external Gemini image-creation workspace.
+2. Sign in with the provider if asked and enter your image prompt there.
+3. This uses the online provider; it is not generated offline or directly inside JAADU.
+
 ## Optional image understanding
 1. Tap GET VISION to open the Gemma 3n multimodal model page.
 2. Accept the model terms and download its .litertlm file (about 3.66 GB).

@@ -305,6 +305,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     try {
                         val imageFile = prepareImage(uri)
                         localAi.chatWithImage(pendingImagePrompt, imageFile, pendingImageHistory) { success, result ->
+                            imageFile.delete()
                             runOnUiThread {
                                 val callback = if (success) "jaaduAiReply" else "jaaduAiError"
                                 web.evaluateJavascript("window.$callback && window.$callback(${JSONObject.quote(result)});", null)

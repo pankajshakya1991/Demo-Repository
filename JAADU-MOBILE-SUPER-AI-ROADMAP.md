@@ -36,17 +36,17 @@ The published model allowlist lists 6 GB minimum device memory for this 1B model
 
 These items are code-integrated but still require successful CI and on-device verification before being called fully tested.
 
-## Android features to complete in later mobile-only increments
-1. Model download manager with resumable download and verified checksums.
-2. Wake-word listening through a user-started, visible microphone foreground service; respect Android permission and background-start restrictions.
-3. Offline speech recognition option and language selection.
-4. Native persistent memory store, user profile and memory controls.
-5. Safe tool/agent registry, planning loop, and action confirmations.
-6. Vision: image picker/camera input and compatible multimodal model support.
-7. Image generation provider interface (device model and storage dependent).
-8. Device actions through Android-supported intents/permissions; sensitive actions require confirmation.
-9. Voice owner verification plus PIN fallback; voice alone must not authorize sensitive actions.
-10. Privacy settings, backup/export/import, accessibility, performance and battery tests.
+## Remaining mobile-only work
+1. Resumable, checksum-verified model download manager; keep model weights separate from the APK.
+2. Explicit user-started wake-word foreground service using a real offline keyword-spotting model, visible notification and Android microphone restrictions.
+3. Speech language selection and offline voice availability checks; on-device recognition is preferred where supported, with clear fallback warnings.
+4. Long-term semantic memory, editable memory controls, and encrypted backup/export/restore. Current conversation history is AES-GCM encrypted in Android Keystore.
+5. A modular agent/tool registry and planning loop; keep sensitive actions behind native confirmation.
+6. Physical-device validation of Gemma 3n vision, text inference, memory use, thermal behavior and battery usage.
+7. A pluggable image-generation provider. No working on-device diffusion engine is claimed yet.
+8. Expand safe Android actions only where Android supports them and permissions/confirmation are appropriate.
+9. Optional owner voice verification; PIN remains the current owner authentication method.
+10. Privacy settings, accessibility, crash recovery, and full end-to-end regression testing.
 
 ## Not included / not claimed complete
 - No GPT-6 weights or proprietary OpenAI internals.

@@ -60,6 +60,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         web.addJavascriptInterface(JaaduBridge(), "Android")
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
+        if (modelFile.exists()) {
+            localAi.load(modelFile) { success, message ->
+                web.post {
+                    web.evaluateJavascript("window.jaaduModelChanged && window.jaaduModelChanged(\u0024{JSONObject.quote(message)}, \u0024success);", null)
+                }
+            }
+        }
     }
 
     override fun onInit(status: Int) {

@@ -74,6 +74,12 @@ if(/(stop|चुप|बंद करो)/i.test(s)){if(window.Android)Android.st
 if(/(time|समय)/i.test(s)){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
 if(/(date|तारीख|आज कौन सा दिन)/i.test(s)){reply('आज '+new Date().toLocaleDateString('hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' है।');return}
 if(/(internet search|web search|google search|इंटरनेट पर खोज|वेब पर खोज|ऑनलाइन सर्च)/i.test(s)){searchWeb(q);return}
+if(/(open|kholo|khol|खोलो).*(camera|कैमरा)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('camera');return}
+if(/(open|kholo|khol|खोलो).*(dialer|phone|कॉल)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('dialer');return}
+if(/(open|kholo|khol|खोलो).*(wifi|wi-fi)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('wifi');return}
+if(/(open|kholo|khol|खोलो).*(bluetooth)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('bluetooth');return}
+if(/(open|kholo|khol|खोलो).*(settings|सेटिंग)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('settings');return}
+if(/(open|kholo|khol|खोलो).*(maps|map|मैप)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('maps');return}
 let sites={youtube:'https://youtube.com',gmail:'https://mail.google.com',google:'https://google.com',maps:'https://maps.google.com',github:'https://github.com',chatgpt:'https://chatgpt.com'};
 for(let [n,u] of Object.entries(sites)){if(s.includes(n)&&/(open|kholo|khol|चलाओ)/i.test(s)){if(window.Android)Android.openWebsite(u);else window.open(u,'_blank');reply(n+' खोल रहा हूँ।');return}}
 if(!window.Android){reply('Android AI service उपलब्ध नहीं है।');return}

@@ -104,7 +104,7 @@ class WakeWordService : Service() {
             )
             val kws = KeywordSpotter(config = config)
             spotter = kws
-            val kwsStream = kws.createStream("HEY JAADU")
+            val kwsStream = kws.createStream("HEY JAADU/HEY JADU")
             stream = kwsStream
 
             val minBuffer = AudioRecord.getMinBufferSize(

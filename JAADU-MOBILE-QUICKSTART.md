@@ -33,7 +33,7 @@ Wake Mode is never started automatically at boot. Battery use and detection sens
 - Owner history is encrypted using an Android Keystore AES-GCM key.
 - Owner PINs are stored as salted PBKDF2 hashes, not as plain text.
 - Guest mode uses a quiz and does not read or save owner chat history.
-- Tap AGENTS to view Head, Planner, Developer, Research, Memory, Vision, Device, and Wake modules. Specialist LLM roles share the same local model; they are not separate downloaded models.
+- Tap AGENTS to view Head, Planner, Developer, Research, Memory, Vision, Device, and Wake modules. Tap COLLAB to run Planner, Developer, Research, and Memory passes sequentially, then have Head Agent synthesize them. Specialist LLM roles share the same local model; COLLAB takes longer than a normal chat.
 - Phone actions such as opening the camera, dialer, Wi-Fi, Bluetooth, Settings, or Maps require a native confirmation dialog.
 
 ## Current limitations

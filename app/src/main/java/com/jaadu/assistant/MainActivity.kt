@@ -342,6 +342,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             prefs.edit().putBoolean("wake_pending", false).apply()
             beginRecognition()
         }
+        val wakeEnabled = prefs.getBoolean("wake_enabled", false)
+        web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged($wakeEnabled);", null) }
     }
 
     private fun beginRecognition() {

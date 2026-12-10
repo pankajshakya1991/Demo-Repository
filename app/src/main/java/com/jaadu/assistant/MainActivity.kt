@@ -104,7 +104,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         @JavascriptInterface fun modelStatus(): String {
-            val memory = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).memoryInfo.totalMem / (1024L * 1024L * 1024L)
+            val activityManager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+            val memoryInfo = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(memoryInfo)
+            val memory = memoryInfo.totalMem / (1024L * 1024L * 1024L)
             return JSONObject().put("ready", localAi.isReady())
                 .put("modelExists", modelFile.exists())
                 .put("ramGb", memory)

@@ -26,7 +26,7 @@ The published model allowlist lists 6 GB minimum device memory for this 1B model
 ## Added in the current mobile work increment
 - First-run owner PIN setup with confirmation; PBKDF2-HMAC-SHA256 salted hash stored locally, never the raw PIN.
 - Failed owner PIN attempts are rate-limited; five failures trigger a temporary lockout.
-- Quiz-gated limited guest session; guest mode does not load or save the owner's chat history and cannot import/change models or use phone controls.
+- Quiz-gated limited guest session; guest mode does not load or save the owner's chat history, resets the live model conversation context on role changes, and cannot import/change models or use phone controls.
 - WebView navigation is restricted to bundled local assets; external HTTP(S) links open outside the privileged WebView.
 - Allowlisted Android actions (camera, dialer, Wi-Fi, Bluetooth, Settings, Maps) require an explicit native confirmation dialog.
 - Prefer Android on-device speech recognition when the device supports it; otherwise the app warns that the fallback speech service may require internet.

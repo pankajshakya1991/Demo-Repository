@@ -18,6 +18,7 @@ class LocalAiEngine(context: Context) {
     private val executor = Executors.newSingleThreadExecutor()
     private var engine: Engine? = null
     private var conversation: Conversation? = null
+    private var activeAgentId: String? = null
     @Volatile private var ready = false
     @Volatile private var visionReady = false
 
@@ -78,13 +79,13 @@ class LocalAiEngine(context: Context) {
         }
     }
 
-    fun chat(message: String, historyJson: String, callback: (Boolean, String) -> Unit) {
+    fun chat(message: String, historyJson: String, agentId: String = "head", callback: (Boolean, String) -> Unit) {
         executor.execute {
             try {
                 if (!ready || engine == null) {
                     throw IllegalStateException("No local AI model is loaded. Import a compatible .litertlm model first.")
                 }
-                val activeConversation = getOrCreateConversation(historyJson)
+                val activeConversation = getOrCreateConversation(historyJson, agentId)
                 val answer = activeConversation.sendMessage(message).toString().trim()
                 if (answer.isBlank()) throw IllegalStateException("The local model returned an empty answer.")
                 callback(true, answer)
@@ -100,7 +101,7 @@ class LocalAiEngine(context: Context) {
                 if (!ready || engine == null) throw IllegalStateException("No local AI model is loaded.")
                 if (!visionReady) throw IllegalStateException("This model is text-only or its vision accelerator is unavailable. Import a compatible Gemma 3n multimodal .litertlm model.")
                 if (!imageFile.exists()) throw IllegalArgumentException("The selected image could not be prepared.")
-                val activeConversation = getOrCreateConversation(historyJson)
+                val activeConversation = getOrCreateConversation(historyJson, "vision")
                 val response = activeConversation.sendMessage(
                     Contents.of(Content.ImageFile(imageFile.absolutePath), Content.Text(message))
                 ).toString().trim()
@@ -112,15 +113,16 @@ class LocalAiEngine(context: Context) {
         }
     }
 
-    private fun getOrCreateConversation(historyJson: String): Conversation {
-        if (conversation == null) {
+    private fun getOrCreateConversation(historyJson: String, agentId: String): Conversation {
+        if (conversation == null || activeAgentId != agentId) {
+            runCatching { conversation?.close() }
+            val profile = AgentRegistry.get(agentId)
             val config = ConversationConfig(
-                systemInstruction = Contents.of(
-                    "You are JAADU, a personal AI assistant. Reply naturally in the same language as the user (Hindi or English). Be thoughtful, reason carefully, help with planning and problem solving, and be honest when you do not know. Do not claim to have performed actions or searched the internet unless a tool actually did so. Keep answers clear and useful."
-                ),
+                systemInstruction = Contents.of(profile.systemInstruction),
                 initialMessages = parseHistory(historyJson)
             )
             conversation = engine!!.createConversation(config)
+            activeAgentId = profile.id
         }
         return conversation!!
     }

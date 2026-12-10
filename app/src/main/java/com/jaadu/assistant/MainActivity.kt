@@ -31,6 +31,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var web: WebView
     private lateinit var localAi: LocalAiEngine
     private lateinit var ownerAuth: OwnerAuth
+    @Volatile private var ownerSessionActive = false
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private val modelPickerRequest = 52
@@ -102,8 +103,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun isOwnerPinConfigured(): Boolean = ownerAuth.isConfigured()
         @JavascriptInterface fun createOwnerPin(pin: String): Boolean = ownerAuth.create(pin)
         @JavascriptInterface fun verifyOwnerPin(pin: String): Boolean = ownerAuth.verify(pin)
-        @JavascriptInterface fun beginOwnerSession() { localAi.resetConversation() }
-        @JavascriptInterface fun beginGuestSession() { localAi.resetConversation() }
+        @JavascriptInterface fun beginOwnerSession() { ownerSessionActive = true; localAi.resetConversation() }
+        @JavascriptInterface fun beginGuestSession() { ownerSessionActive = false; localAi.resetConversation() }
         @JavascriptInterface fun speak(text: String) {
             runOnUiThread {
                 val locale = if (text.any { it in '\u0900'..'\u097F' }) Locale("hi", "IN") else Locale("en", "IN")
@@ -123,6 +124,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         @JavascriptInterface fun selectImage(prompt: String, historyJson: String) {
             runOnUiThread {
+                if (!ownerSessionActive) { sendToPageStatus("Owner access is required for image analysis."); return@runOnUiThread }
                 if (!localAi.isVisionReady()) {
                     sendToPageStatus("Vision model is not ready. Import the Gemma 3n multimodal model first.")
                     return@runOnUiThread
@@ -138,6 +140,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         @JavascriptInterface fun selectModel() {
             runOnUiThread {
+                if (!ownerSessionActive) { sendToPageStatus("Owner access is required to change the model."); return@runOnUiThread }
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "*/*"
@@ -175,9 +178,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         @JavascriptInterface fun openSettings() {
-            runOnUiThread { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+            runOnUiThread { if (ownerSessionActive) startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) else sendToPageStatus("Owner access is required.") }
         }
         @JavascriptInterface fun openPhoneAction(action: String) {
+            if (!ownerSessionActive) { sendToPageStatus("Owner access is required for phone controls."); return }
             val key = action.lowercase(Locale.ROOT)
             val title: String
             val intent: Intent = when (key) {

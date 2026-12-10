@@ -499,8 +499,20 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
         val language = recognitionLanguages[attempt]
         val useOnDevice = attempt == 0 && Build.VERSION.SDK_INT >= 31 &&
             SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
-        val instance = if (useOnDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+        val instance = try {
+            if (useOnDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
             else SpeechRecognizer.createSpeechRecognizer(this)
+        } catch (error: Throwable) {
+            if (attempt + 1 < recognitionLanguages.size) {
+                startRecognitionAttempt(attempt + 1)
+            } else {
+                voiceSessionActive = false
+                sendToPageStatus("Speech service could not start: ${error.message ?: "unknown error"}")
+                web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
+                resumeWakeWordService()
+            }
+            return
+        }
         recognizer = instance
         sendToPageStatus("Listening in ${if (language == "hi-IN") "Hindi" else "English"}…")
         instance.setRecognitionListener(object : RecognitionListener {
@@ -660,7 +672,9 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
             if (pendingWakeStart) requestWakeNotificationPermissionOrStart() else beginRecognition()
         } else if (requestCode == 41) {
             pendingWakeStart = false
-            sendToPageStatus("Microphone permission denied")
+            voiceSessionActive = false
+            sendToPageStatus("Microphone permission denied. Allow microphone access in Android App permissions.")
+            web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
         } else if (requestCode == 42) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingWakeStart) {
                 pendingWakeStart = false

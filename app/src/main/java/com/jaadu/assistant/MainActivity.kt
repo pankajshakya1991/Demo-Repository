@@ -26,6 +26,8 @@ import android.webkit.WebViewClient
 import android.webkit.WebResourceRequest
 import android.webkit.PermissionRequest
 import androidx.core.app.ActivityCompat
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import org.json.JSONArray
@@ -121,6 +123,39 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun isOwnerPinConfigured(): Boolean = ownerAuth.isConfigured()
         @JavascriptInterface fun createOwnerPin(pin: String): Boolean = ownerAuth.create(pin)
         @JavascriptInterface fun verifyOwnerPin(pin: String): Boolean = ownerAuth.verify(pin)
+        @JavascriptInterface fun isBiometricAvailable(): Boolean {
+            val manager = BiometricManager.from(this@MainActivity)
+            return manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+        }
+        @JavascriptInterface fun authenticateBiometric() {
+            runOnUiThread {
+                if (!ownerAuth.isConfigured()) { sendToPageStatus("Create an owner PIN first."); return@runOnUiThread }
+                if (!isBiometricAvailable()) { sendToPageStatus("No enrolled phone biometric is available. Use your JAADU PIN."); return@runOnUiThread }
+                val prompt = BiometricPrompt(
+                    this@MainActivity,
+                    ContextCompat.getMainExecutor(this@MainActivity),
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            ownerSessionActive = true
+                            localAi.resetConversation()
+                            web.post { web.evaluateJavascript("window.jaaduBiometricUnlocked && window.jaaduBiometricUnlocked();", null) }
+                        }
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            sendToPageStatus("Biometric sign-in cancelled or unavailable. Use your JAADU PIN.")
+                        }
+                        override fun onAuthenticationFailed() {
+                            sendToPageStatus("Biometric not recognized. Try again or use your JAADU PIN.")
+                        }
+                    }
+                )
+                val info = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Unlock JAADU")
+                    .setSubtitle("Confirm with your phone fingerprint or face authentication")
+                    .setNegativeButtonText("Use JAADU PIN")
+                    .build()
+                prompt.authenticate(info)
+            }
+        }
         @JavascriptInterface fun loadHistory(): String = if (ownerSessionActive) memoryStore.load() else "[]"
         @JavascriptInterface fun saveHistory(json: String): Boolean =
             if (ownerSessionActive) memoryStore.save(json.take(1_000_000)) else false

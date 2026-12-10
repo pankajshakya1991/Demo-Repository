@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -182,7 +183,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun beginRecognition() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { sendToPageStatus("Voice recognition is unavailable on this device"); return }
         recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+        val onDeviceAvailable = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
+        recognizer = if (onDeviceAvailable) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this)
+        sendToPageStatus(if (onDeviceAvailable) "Using on-device speech recognition" else "Offline speech is unavailable; using the device speech service, which may require internet")
         recognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) { sendToPageStatus("Listening…") }
             override fun onBeginningOfSpeech() { sendToPageStatus("I’m listening") }

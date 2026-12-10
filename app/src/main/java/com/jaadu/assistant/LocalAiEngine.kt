@@ -65,7 +65,7 @@ class LocalAiEngine(context: Context) {
                     )
                     conversation = engine!!.createConversation(config)
                 }
-                val answer = conversation!!.sendMessage(message).text.trim()
+                val answer = conversation!!.sendMessage(message).toString().trim()
                 if (answer.isBlank()) throw IllegalStateException("The local model returned an empty answer.")
                 callback(true, answer)
             } catch (error: Throwable) {

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#030711"><title>JAADU v0.5</title>
 <style>
+.authgate{position:fixed;z-index:50;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#020712f5;backdrop-filter:blur(16px)}.authcard{width:min(100%,360px);padding:24px;border:1px solid #59dfff88;border-radius:20px;background:linear-gradient(160deg,#102944,#071322);box-shadow:0 0 55px #168dff33;text-align:center}.authcard h2{font-weight:400;letter-spacing:3px;margin:0 0 8px}.authcard p{font-size:12px;line-height:1.5;color:#a9cbdc}.authcard input{width:100%;margin:10px 0;text-align:center;letter-spacing:6px;font-size:20px}.authcard button{margin:5px}.authhint{min-height:32px;color:#8fdcf4;font-size:11px}.authgate.hidden{display:none}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf7ff;font-family:Segoe UI,Arial,sans-serif}body{background:radial-gradient(ellipse at 50% 45%,#12385b 0,#071327 38%,#02050c 78%)}
 #stars{position:fixed;inset:0;width:100%;height:100%}.shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 25%,#0008 100%)}
 .brand{position:absolute;top:18px;left:16px;letter-spacing:3px;font-size:11px;color:#d9faff}.state{position:absolute;right:16px;top:20px;font-size:9px;letter-spacing:2px;color:#77cce3}
@@ -14,6 +15,7 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 #history{font-size:12px;line-height:1.45;max-height:130px;overflow:auto;color:#c6e7f4}.entry{padding:7px 0;border-bottom:1px solid #29445b}.you{color:#70dfff}.jaadu{color:#d5c3ff}.quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.quick button{padding:7px 9px}
 @media(max-height:650px){.title{top:7%}.core{width:min(48vh,250px);height:min(48vh,250px)}.bottom{bottom:8px}.panel{max-height:38%;bottom:90px}}
 </style></head><body>
+<div class="authgate" id="authGate"><div class="authcard"><div style="font-size:10px;letter-spacing:4px;color:#7bdfff;margin-bottom:16px">JAADU · SECURE ACCESS</div><h2 id="authTitle">OWNER SETUP</h2><p id="authDescription">Create a 6–12 digit owner PIN. It stays on this phone as a salted hash.</p><input id="ownerPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" /><div class="authhint" id="authHint"></div><button id="ownerSubmit">CREATE PIN</button><div><button id="guestStart">GUEST ACCESS · QUIZ</button></div><div style="font-size:9px;color:#688ba3;margin-top:10px">Guest mode does not access saved owner chat history or model settings.</div></div></div>
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.5</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
@@ -21,20 +23,51 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 <div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">ON-DEVICE AI · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
-const $=id=>document.getElementById(id);let history=JSON.parse(localStorage.getItem('jaadu_history')||'[]'),quizIndex=0,quizMode=false;
-function save(){localStorage.setItem('jaadu_history',JSON.stringify(history.slice(-100)));renderHistory()}
+const $=id=>document.getElementById(id);let history=JSON.parse(localStorage.getItem('jaadu_history')||'[]'),quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null;
+function save(){if(!ownerMode)return;localStorage.setItem('jaadu_history',JSON.stringify(history.slice(-100)));renderHistory()}
+function initAuth(){
+ if(!window.Android){$('authHint').textContent='Native secure authentication requires the Android app.';return}
+ authSetup=!Android.isOwnerPinConfigured();
+ $('authTitle').textContent=authSetup?'OWNER SETUP':'OWNER LOGIN';
+ $('authDescription').textContent=authSetup?'Create a 6–12 digit owner PIN. Only a salted hash is saved on this phone.':'Enter your owner PIN to unlock JAADU.';
+ $('ownerSubmit').textContent=authSetup?'CREATE PIN':'UNLOCK';
+ $('guestStart').style.display=authSetup?'none':'inline-block';
+}
+function unlockOwner(){ownerMode=true;history=JSON.parse(localStorage.getItem('jaadu_history')||'[]');$('authGate').classList.add('hidden');renderHistory();refreshBrain();$('status').textContent='OWNER SESSION READY'}
+$('ownerSubmit').onclick=()=>{
+ const pin=$('ownerPin').value.trim();$('ownerPin').value='';
+ if(!/^\\d{6,12}$/.test(pin)){$('authHint').textContent='PIN must contain 6–12 digits.';return}
+ if(authSetup){if(Android.createOwnerPin(pin)){authSetup=false;$('authHint').textContent='PIN created. JAADU unlocked.';unlockOwner()}else $('authHint').textContent='PIN setup failed. Try again.'}
+ else if(Android.verifyOwnerPin(pin)){unlockOwner()}
+ else $('authHint').textContent='Incorrect PIN. Try again.';
+};
+$('guestStart').onclick=()=>{
+ const questions=[{q:'भारत की राजधानी क्या है?',a:['नई दिल्ली','new delhi']},{q:'What is 5 + 7?',a:['12','twelve']},{q:'पानी का रासायनिक सूत्र क्या है?',a:['h2o']}];
+ guestQuestion=questions[Math.floor(Math.random()*questions.length)];
+ $('authTitle').textContent='GUEST VERIFICATION';
+ $('authDescription').textContent=guestQuestion.q;
+ $('authHint').textContent='Answer correctly to enter limited guest mode.';
+ $('ownerPin').type='text';$('ownerPin').placeholder='Your answer';$('ownerPin').maxLength=30;
+ $('ownerSubmit').textContent='VERIFY GUEST';
+ $('ownerSubmit').onclick=()=>{
+  const answer=$('ownerPin').value.trim().toLowerCase();$('ownerPin').value='';
+  if(guestQuestion.a.includes(answer)){ownerMode=false;history=[];$('authGate').classList.add('hidden');$('memory').style.display='none';$('model').style.display='none';$('getmodel').style.display='none';$('status').textContent='GUEST MODE · LIMITED ACCESS';$('history').innerHTML='';}
+  else $('authHint').textContent='Answer incorrect. Ask the owner to unlock JAADU.';
+ };
+ $('guestStart').style.display='none';$('ownerPin').type='text';$('ownerPin').placeholder='Your answer';
+};
 function renderHistory(){$('history').innerHTML=history.slice(-12).map(x=>'<div class="entry"><span class="'+(x.role==='You'?'you':'jaadu')+'">'+x.role+': </span>'+esc(x.text)+'</div>').join('')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function say(t){$('status').textContent=t;if(window.Android)Android.speak(t);else if('speechSynthesis'in window){let u=new SpeechSynthesisUtterance(t);u.lang=/[\u0900-\u097F]/.test(t)?'hi-IN':'en-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}}
-function reply(t){history.push({role:'JAADU',text:t,at:Date.now()});save();$('core').classList.add('speaking');say(t);setTimeout(()=>$('core').classList.remove('speaking'),2500)}
-function ask(q){history.push({role:'You',text:q,at:Date.now()});save()}
+function reply(t){if(ownerMode){history.push({role:'JAADU',text:t,at:Date.now()});save();}$('core').classList.add('speaking');say(t);setTimeout(()=>$('core').classList.remove('speaking'),2500)}
+function ask(q){if(ownerMode){history.push({role:'You',text:q,at:Date.now()});save()}}
 const quiz=[['भारत की राजधानी क्या है?','नई दिल्ली'],['भारत का राष्ट्रीय पशु कौन है?','बाघ'],['पानी का रासायनिक सूत्र क्या है?','H2O'],['सौरमंडल का सबसे बड़ा ग्रह कौन सा है?','बृहस्पति'],['भारत का संविधान कब लागू हुआ?','26 जनवरी 1950']];
 function startQuiz(){quizMode=true;quizIndex=Math.floor(Math.random()*quiz.length);reply('चलिए क्विज़ शुरू करते हैं। '+quiz[quizIndex][0]+' आपका जवाब क्या है?')}
 function searchWeb(q){let url='https://www.google.com/search?q='+encodeURIComponent(q);if(window.Android)Android.openWebsite(url);else location.href=url;reply('मैं इंटरनेट पर यह जानकारी खोज रहा हूँ: '+q+'. Search results browser में खुलेंगे।')}
 function command(q){q=q.trim();if(!q)return;ask(q);let s=q.toLowerCase();
 if(quizMode){let ans=quiz[quizIndex][1];if(s.includes(ans.toLowerCase())||s.includes('new delhi')||(s.includes('नई दिल्ली')&&quizIndex===0)){quizMode=false;reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{quizMode=false;reply('इसका सही जवाब है '+ans+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
 if(/(quiz|क्विज|प्रश्नोत्तरी)/i.test(s)){startQuiz();return}
-if(/(clear history|इतिहास मिटा|history delete)/i.test(s)){history=[];save();reply('इस फोन की JAADU conversation history साफ कर दी गई।');return}
+if(/(clear history|इतिहास मिटा|history delete)/i.test(s)){if(!ownerMode){reply('Only the owner can clear saved history.');return}history=[];save();reply('इस फोन की JAADU conversation history साफ कर दी गई।');return}
 if(/(stop|चुप|बंद करो)/i.test(s)){if(window.Android)Android.stopSpeaking();if('speechSynthesis'in window)speechSynthesis.cancel();$('status').textContent='STOPPED';return}
 if(/(time|समय)/i.test(s)){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
 if(/(date|तारीख|आज कौन सा दिन)/i.test(s)){reply('आज '+new Date().toLocaleDateString('hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' है।');return}
@@ -44,13 +77,13 @@ for(let [n,u] of Object.entries(sites)){if(s.includes(n)&&/(open|kholo|khol|च�
 if(!window.Android){reply('Android AI service उपलब्ध नहीं है।');return}
 $('status').textContent='JAADU सोच रहा है…';
 $('core').classList.add('speaking');
-try{Android.chat(q,JSON.stringify(history.slice(0,-1)))}catch(e){$('core').classList.remove('speaking');reply('Local AI service से संपर्क नहीं हो पाया।')}
+try{Android.chat(q,ownerMode?JSON.stringify(history.slice(0,-1)):'[]')}catch(e){$('core').classList.remove('speaking');reply('Local AI service से संपर्क नहीं हो पाया।')}
 }
 window.jaaduAiReply=t=>{ $('core').classList.remove('speaking');history.push({role:'JAADU',text:t,at:Date.now()});save();say(t); };
 window.jaaduAiError=t=>{ $('core').classList.remove('speaking');reply(t); };
 function refreshBrain(){if(!window.Android)return;try{let s=JSON.parse(Android.modelStatus());$('sys').textContent=s.ready?'LOCAL BRAIN READY':'MODEL REQUIRED';$('brainInfo').textContent=s.ready?'On-device AI is ready. Model: '+s.modelName+' · Device RAM: '+s.ramGb+' GB':'No AI model loaded. Device RAM: '+s.ramGb+' GB (recommended: 6 GB+). Import a compatible .litertlm model to enable real AI chat.';}catch(e){$('brainInfo').textContent='Could not read local AI status.'}}
-function chooseModel(){reply('Select the downloaded .litertlm model file from your phone storage. JAADU will copy it into private app storage and load it locally.');if(window.Android)Android.selectModel();}
-function getModel(){if(window.Android)Android.openWebsite('https://huggingface.co/litert-community/Gemma3-1B-IT');reply('Model page opened. Sign in to Hugging Face, accept the Gemma licence, then download gemma3-1b-it-int4.litertlm (about 584 MB). Return here and tap IMPORT.');}
+function chooseModel(){if(!ownerMode){reply('Only the owner can change the local AI model.');return}reply('Select the downloaded .litertlm model file from your phone storage. JAADU will copy it into private app storage and load it locally.');if(window.Android)Android.selectModel();}
+function getModel(){if(!ownerMode){reply('Only the owner can download or change model files.');return}if(window.Android)Android.openWebsite('https://huggingface.co/litert-community/Gemma3-1B-IT');reply('Model page opened. Sign in to Hugging Face, accept the Gemma licence, then download gemma3-1b-it-int4.litertlm (about 584 MB). Return here and tap IMPORT.');}
 window.jaaduModelChanged=(message,success)=>{ $('status').textContent=message;refreshBrain(); };
 $('talk').onclick=()=>{if(window.Android){$('core').classList.add('listening');$('status').textContent='LISTENING…';Android.startListening()}else $('status').textContent='Native voice mode requires Android'};
 window.jaaduNativeResult=t=>{$('core').classList.remove('listening');$('status').textContent='PROCESSING';command(t)};
@@ -64,6 +97,6 @@ $('quiz').onclick=()=>startQuiz();
 $('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';command(v)};
 $('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>command(b.dataset.q));
-renderHistory();refreshBrain();
+renderHistory();refreshBrain();initAuth();
 const c=$('stars'),x=c.getContext('2d');let w,h,pts=[];function size(){w=c.width=innerWidth;h=c.height=innerHeight;pts=Array.from({length:90},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random()*.7+.2}))}function draw(){x.clearRect(0,0,w,h);for(let p of pts){x.fillStyle='rgba(126,220,255,'+p.a+')';x.fillRect(p.x,p.y,p.r,p.r)}requestAnimationFrame(draw)}onresize=size;size();draw();
 </script></body></html>

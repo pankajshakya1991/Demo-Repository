@@ -1,6 +1,9 @@
+import os
+import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from storage import ConversationStore
 
 

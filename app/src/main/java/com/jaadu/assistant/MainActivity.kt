@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -32,6 +34,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private val modelPickerRequest = 52
+    private val imagePickerRequest = 53
+    @Volatile private var pendingImagePrompt = "Describe this image in Hindi."
+    @Volatile private var pendingImageHistory = "[]"
     private val prefs by lazy { getSharedPreferences("jaadu_mobile", MODE_PRIVATE) }
     private val modelFile by lazy { File(filesDir, "models/jaadu-model.litertlm") }
 
@@ -78,7 +83,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
         if (modelFile.exists()) {
-            localAi.load(modelFile) { success, message ->
+            localAi.load(modelFile, prefs.getBoolean("vision_enabled", false)) { success, message ->
                 web.post {
                     web.evaluateJavascript("window.jaaduModelChanged && window.jaaduModelChanged(\u0024{JSONObject.quote(message)}, \u0024success);", null)
                 }
@@ -116,6 +121,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 beginRecognition()
             }
         }
+        @JavascriptInterface fun selectImage(prompt: String, historyJson: String) {
+            runOnUiThread {
+                if (!localAi.isVisionReady()) {
+                    sendToPageStatus("Vision model is not ready. Import the Gemma 3n multimodal model first.")
+                    return@runOnUiThread
+                }
+                pendingImagePrompt = prompt.take(2000)
+                pendingImageHistory = historyJson.take(100000)
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                }
+                startActivityForResult(intent, imagePickerRequest)
+            }
+        }
         @JavascriptInterface fun selectModel() {
             runOnUiThread {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -134,6 +154,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 .put("modelExists", modelFile.exists())
                 .put("ramGb", memory)
                 .put("recommendedRamGb", 6)
+                .put("visionReady", localAi.isVisionReady())
                 .put("modelName", prefs.getString("model_name", "No model selected"))
                 .toString()
         }
@@ -234,8 +255,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 require(String(magic, Charsets.US_ASCII) == "RTLM") { "This file is not a valid LiteRT-LM model bundle." }
                 if (modelFile.exists()) modelFile.delete()
                 check(temp.renameTo(modelFile)) { "Could not save the model in JAADU storage." }
-                prefs.edit().putString("model_name", name).apply()
-                localAi.load(modelFile) { success, message ->
+                val enableVision = name.contains("gemma-3n", ignoreCase = true) || name.contains("gemma3n", ignoreCase = true)
+                prefs.edit().putString("model_name", name).putBoolean("vision_enabled", enableVision).apply()
+                localAi.load(modelFile, enableVision) { success, message ->
                     sendToPageStatus(message)
                     web.post { web.evaluateJavascript("window.jaaduModelChanged && window.jaaduModelChanged(${JSONObject.quote(message)}, $success);", null) }
                 }
@@ -243,6 +265,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 sendToPageStatus("Model import failed: ${error.message ?: "unknown error"}")
             }
         }.start()
+    }
+
+    private fun prepareImage(uri: Uri): File {
+        val source = contentResolver.openInputStream(uri).use { input ->
+            requireNotNull(input) { "Could not open selected image." }
+            BitmapFactory.decodeStream(input)
+        } ?: throw IllegalArgumentException("Selected file is not a supported image.")
+        val scale = minOf(1f, 1024f / source.width, 1024f / source.height)
+        val target = if (scale < 1f) {
+            Bitmap.createScaledBitmap(source, (source.width * scale).toInt().coerceAtLeast(1), (source.height * scale).toInt().coerceAtLeast(1), true)
+        } else source
+        val output = File(cacheDir, "jaadu-vision-${System.currentTimeMillis()}.png")
+        try {
+            output.outputStream().use { stream ->
+                check(target.compress(Bitmap.CompressFormat.PNG, 100, stream)) { "Could not encode selected image." }
+            }
+        } finally {
+            if (target !== source) target.recycle()
+            source.recycle()
+        }
+        return output
     }
 
     private fun queryDisplayName(uri: Uri): String? {
@@ -256,6 +299,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == modelPickerRequest && resultCode == RESULT_OK) {
             data?.data?.let { importModel(it) }
+        } else if (requestCode == imagePickerRequest && resultCode == RESULT_OK) {
+            data?.data?.let { uri ->
+                Thread {
+                    try {
+                        val imageFile = prepareImage(uri)
+                        localAi.chatWithImage(pendingImagePrompt, imageFile, pendingImageHistory) { success, result ->
+                            runOnUiThread {
+                                val callback = if (success) "jaaduAiReply" else "jaaduAiError"
+                                web.evaluateJavascript("window.$callback && window.$callback(${JSONObject.quote(result)});", null)
+                            }
+                        }
+                    } catch (error: Throwable) {
+                        sendToPageStatus("Could not read image: ${error.message ?: "unknown error"}")
+                    }
+                }.start()
+            }
         }
     }
 

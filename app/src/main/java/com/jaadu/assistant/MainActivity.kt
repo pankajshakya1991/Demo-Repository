@@ -25,6 +25,7 @@ import java.util.Locale
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var web: WebView
     private lateinit var localAi: LocalAiEngine
+    private lateinit var ownerAuth: OwnerAuth
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private val modelPickerRequest = 52
@@ -42,6 +43,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         )
         localAi = LocalAiEngine(this)
+        ownerAuth = OwnerAuth(this)
         tts = TextToSpeech(this, this)
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -77,6 +79,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private inner class JaaduBridge {
+        @JavascriptInterface fun isOwnerPinConfigured(): Boolean = ownerAuth.isConfigured()
+        @JavascriptInterface fun createOwnerPin(pin: String): Boolean = ownerAuth.create(pin)
+        @JavascriptInterface fun verifyOwnerPin(pin: String): Boolean = ownerAuth.verify(pin)
         @JavascriptInterface fun speak(text: String) {
             runOnUiThread {
                 val locale = if (text.any { it in '\u0900'..'\u097F' }) Locale("hi", "IN") else Locale("en", "IN")

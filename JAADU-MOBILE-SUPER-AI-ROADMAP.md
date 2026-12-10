@@ -1,4 +1,4 @@
-# JAADU Mobile Super AI v0.5
+# JAADU Mobile Super AI v0.6
 
 ## Mobile-first rule
 Complete the Android APK first. Windows PC app, PC brain and PC remote connectivity are explicitly postponed.
@@ -24,7 +24,7 @@ LiteRT-LM Android guide: https://ai.google.dev/edge/litert-lm/android
 The published model allowlist lists 6 GB minimum device memory for this 1B model. Actual speed and reliability depend on phone chipset, RAM, Android version and available storage. A compatible model file is not included in the APK.
 
 ## Added in the current mobile work increment
-- First-run owner PIN setup with confirmation; PBKDF2-HMAC-SHA256 salted hash stored locally, never the raw PIN.
+- First-run owner PIN setup with confirmation; PBKDF2-HMAC-SHA256 salted hash stored locally, never the raw PIN. Optional Android biometric sign-in is available when the device has an enrolled biometric; the JAADU PIN remains the fallback.
 - Owner conversation history is encrypted with AES-GCM using an Android Keystore key; guest mode cannot read or write the owner's encrypted history. Existing WebView local history is migrated on owner unlock.
 - Failed owner PIN attempts are rate-limited; five failures trigger a temporary lockout.
 - Quiz-gated limited guest session; guest mode does not load or save the owner's chat history, resets the live model conversation context on role changes, and cannot import/change models or use phone controls.
@@ -35,6 +35,7 @@ The published model allowlist lists 6 GB minimum device memory for this 1B model
 - Offline wake-word path: sherpa-onnx keyword spotting for “Hey JAADU”, a checksum-verified small English KWS model downloaded separately, explicit owner-only start/stop controls, and a visible microphone foreground-service notification. Wake detection hands off to speech recognition and pauses KWS while the command is captured. This needs CI and real-device battery/sensitivity testing.
 - Role-based agent registry: Head, Planner, Developer, Research, Memory, and Vision profiles route through isolated conversations on the shared local model; Device and Wake are native specialist modules. The UI exposes the registry and explicitly identifies that LLM roles share one model rather than being separate model downloads.
 - Explicit COLLAB pipeline: Planner, Developer, Research, and Memory specialist passes run sequentially on the shared model; the Head Agent synthesizes their reports. This is role-based collaboration, not parallel independent models.
+- IMAGE LAB opens an online image-creation provider in the external browser. This is an online handoff and is not an embedded/offline image-generation engine.
 - CI workflow now checks embedded JavaScript syntax and AndroidManifest XML before building the APK.
 
 These items are code-integrated but still require successful CI and on-device verification before being called fully tested.
@@ -46,18 +47,18 @@ These items are code-integrated but still require successful CI and on-device ve
 4. Long-term semantic memory, editable memory controls, and encrypted backup/export/restore. Current conversation history is AES-GCM encrypted in Android Keystore.
 5. Deeper tool invocation, shared agent state, and adaptive multi-step collaboration. The current COLLAB mode runs specialist prompts sequentially on one model; sensitive actions remain behind native confirmation.
 6. Physical-device validation of Gemma 3n vision, text inference, memory use, thermal behavior and battery usage.
-7. A pluggable image-generation provider. No working on-device diffusion engine is claimed yet.
+7. A native pluggable image-generation provider and optional on-device diffusion model. The current IMAGE LAB is an external online handoff only.
 8. Expand safe Android actions only where Android supports them and permissions/confirmation are appropriate.
-9. Optional owner voice verification; PIN remains the current owner authentication method.
+9. Optional speaker-identity voice verification. Android device biometrics and JAADU PIN are available; voice biometrics are not implemented.
 10. Privacy settings, accessibility, crash recovery, and full end-to-end regression testing.
 
 ## Not included / not claimed complete
 - No GPT-6 weights or proprietary OpenAI internals.
 - No guarantee of GPT-6-level capability on a phone.
-- No always-listening wake-word mode in this build.
+- Wake-word mode is implemented as an explicit user-started foreground microphone service; real-device battery and sensitivity testing is still required.
 - Android SpeechRecognizer may use a device speech service and may require network depending on the installed service.
-- No voice biometric owner verification yet.
-- No autonomous device control, browser automation, live internet research synthesis, vision model or image-generation engine yet.
+- No speaker-identity voice biometric verification yet.
+- No autonomous device control or embedded image-generation engine; online image creation opens an external provider. Live web research is a browser handoff, not in-app source synthesis.
 - PC app, PC model hosting and PC/mobile remote pairing are postponed.
 
 ## Build

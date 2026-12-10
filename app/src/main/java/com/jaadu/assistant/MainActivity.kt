@@ -215,12 +215,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 .toString()
         }
         @JavascriptInterface fun chat(message: String, historyJson: String) {
-            localAi.chat(message.take(12000), historyJson.take(100000)) { success, result ->
+            val profile = AgentRegistry.select(message)
+            sendToPageStatus(profile.title + " is working…")
+            localAi.chat(message.take(12000), historyJson.take(100000), profile.id) { success, result ->
                 runOnUiThread {
                     val callback = if (success) "jaaduAiReply" else "jaaduAiError"
                     web.evaluateJavascript("window.$callback && window.$callback(${JSONObject.quote(result)});", null)
                 }
             }
+        }
+        @JavascriptInterface fun agentsStatus(): String {
+            val agents = JSONArray()
+            AgentRegistry.all().forEach { profile ->
+                agents.put(JSONObject().put("id", profile.id).put("title", profile.title))
+            }
+            agents.put(JSONObject().put("id", "device").put("title", "Device Action Agent · confirmation gated"))
+            agents.put(JSONObject().put("id", "wake").put("title", "Wake Agent · offline keyword spotting"))
+            return agents.toString()
         }
         @JavascriptInterface fun openWebsite(url: String) {
             runOnUiThread {

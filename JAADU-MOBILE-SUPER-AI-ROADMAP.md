@@ -30,6 +30,7 @@ The published model allowlist lists 6 GB minimum device memory for this 1B model
 - WebView navigation is restricted to bundled local assets; external HTTP(S) links open outside the privileged WebView.
 - Allowlisted Android actions (camera, dialer, Wi-Fi, Bluetooth, Settings, Maps) require an explicit native confirmation dialog.
 - Prefer Android on-device speech recognition when the device supports it; otherwise the app warns that the fallback speech service may require internet.
+- Optional image understanding path: import a Gemma 3n `.litertlm` model, enable the LiteRT-LM GPU vision backend, select an image, downsample it to 1024px and send it to the local model. The compact Gemma 3-1B model remains text-only. This path still needs CI and physical-device validation.
 - CI workflow now checks embedded JavaScript syntax and AndroidManifest XML before building the APK.
 
 These items are code-integrated but still require successful CI and on-device verification before being called fully tested.

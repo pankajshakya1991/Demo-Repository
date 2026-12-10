@@ -19,7 +19,7 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.5</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
-<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="type">TYPE</button></div>
+<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="type">TYPE</button></div>
 <div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">LOCAL AI WHEN MODEL IS INSTALLED · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
@@ -105,11 +105,13 @@ $('model').onclick=chooseModel;
 $('getmodel').onclick=getModel;
 $('getvision').onclick=getVisionModel;
 $('vision').onclick=chooseVision;
+function refreshLanguage(){if(!window.Android)return;const lang=Android.getSpeechLanguage();$('lang').textContent=lang==='en-IN'?'LANG EN':lang==='auto'?'LANG AUTO':'LANG HI'}
+$('lang').onclick=()=>{const current=Android.getSpeechLanguage();const next=current==='hi-IN'?'en-IN':current==='en-IN'?'auto':'hi-IN';Android.setSpeechLanguage(next);refreshLanguage();$('status').textContent='Voice input language: '+(next==='hi-IN'?'Hindi':next==='en-IN'?'English (India)':'Automatic/device default')};
 $('memory').onclick=()=>{$('panel').classList.add('show');renderHistory()};
 $('quiz').onclick=()=>startQuiz();
 $('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';command(v)};
 $('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>command(b.dataset.q));
-renderHistory();refreshBrain();initAuth();
+renderHistory();refreshBrain();initAuth();refreshLanguage();
 const c=$('stars'),x=c.getContext('2d');let w,h,pts=[];function size(){w=c.width=innerWidth;h=c.height=innerHeight;pts=Array.from({length:90},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random()*.7+.2}))}function draw(){x.clearRect(0,0,w,h);for(let p of pts){x.fillStyle='rgba(126,220,255,'+p.a+')';x.fillRect(p.x,p.y,p.r,p.r)}requestAnimationFrame(draw)}onresize=size;size();draw();
 </script></body></html>

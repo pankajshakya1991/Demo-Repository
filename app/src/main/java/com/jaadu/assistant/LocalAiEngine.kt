@@ -30,6 +30,7 @@ class LocalAiEngine(context: Context) {
         executor.execute {
             runCatching { conversation?.close() }
             conversation = null
+            activeAgentId = null
         }
     }
 
@@ -38,6 +39,7 @@ class LocalAiEngine(context: Context) {
             try {
                 conversation?.close()
                 conversation = null
+                activeAgentId = null
                 engine?.close()
                 engine = null
                 if (!modelFile.exists() || modelFile.length() < 100_000_000L) {
@@ -148,6 +150,7 @@ class LocalAiEngine(context: Context) {
             runCatching { conversation?.close() }
             runCatching { engine?.close() }
             conversation = null
+            activeAgentId = null
             engine = null
             ready = false
             visionReady = false

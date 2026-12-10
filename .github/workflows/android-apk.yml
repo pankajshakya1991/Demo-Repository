@@ -11,6 +11,21 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+      - name: Validate embedded JavaScript and manifest
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          if not scripts:
+              raise SystemExit("No embedded JavaScript found")
+          Path("/tmp/jaadu-mobile.js").write_text("\\n".join(scripts), encoding="utf-8")
+          ET.parse("app/src/main/AndroidManifest.xml")
+          PY
+          node --check /tmp/jaadu-mobile.js
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:

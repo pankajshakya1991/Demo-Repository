@@ -31,6 +31,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var web: WebView
     private lateinit var localAi: LocalAiEngine
     private lateinit var ownerAuth: OwnerAuth
+    private lateinit var memoryStore: SecureMemoryStore
     @Volatile private var ownerSessionActive = false
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
@@ -53,6 +54,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
         localAi = LocalAiEngine(this)
         ownerAuth = OwnerAuth(this)
+        memoryStore = SecureMemoryStore(this)
         tts = TextToSpeech(this, this)
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -103,6 +105,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun isOwnerPinConfigured(): Boolean = ownerAuth.isConfigured()
         @JavascriptInterface fun createOwnerPin(pin: String): Boolean = ownerAuth.create(pin)
         @JavascriptInterface fun verifyOwnerPin(pin: String): Boolean = ownerAuth.verify(pin)
+        @JavascriptInterface fun loadHistory(): String = if (ownerSessionActive) memoryStore.load() else "[]"
+        @JavascriptInterface fun saveHistory(json: String): Boolean =
+            if (ownerSessionActive) memoryStore.save(json.take(1_000_000)) else false
         @JavascriptInterface fun beginOwnerSession() { ownerSessionActive = true; localAi.resetConversation() }
         @JavascriptInterface fun beginGuestSession() { ownerSessionActive = false; localAi.resetConversation() }
         @JavascriptInterface fun speak(text: String) {

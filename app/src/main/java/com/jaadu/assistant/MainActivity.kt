@@ -161,7 +161,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val locale = if (text.any { it in '\u0900'..'\u097F' }) Locale("hi", "IN") else Locale("en", "IN")
                 tts?.language = locale
                 pauseWakeWordService()
-                tts?.speak(text.take(3000), TextToSpeech.QUEUE_FLUSH, null, "jaadu_reply")
+                val speakResult = tts?.speak(text.take(3000), TextToSpeech.QUEUE_FLUSH, null, "jaadu_reply")
+                if (speakResult != TextToSpeech.SUCCESS) resumeWakeWordService()
             }
         }
         @JavascriptInterface fun stopSpeaking() { runOnUiThread { tts?.stop() } }

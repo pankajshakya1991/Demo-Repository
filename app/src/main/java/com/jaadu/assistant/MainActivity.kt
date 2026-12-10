@@ -3,6 +3,7 @@ package com.jaadu.assistant
 import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -151,6 +152,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         @JavascriptInterface fun openSettings() {
             runOnUiThread { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+        }
+        @JavascriptInterface fun openPhoneAction(action: String) {
+            val key = action.lowercase(Locale.ROOT)
+            val title: String
+            val intent: Intent = when (key) {
+                "settings" -> { title = "Android Settings"; Intent(android.provider.Settings.ACTION_SETTINGS) }
+                "wifi" -> { title = "Wi-Fi Settings"; Intent(android.provider.Settings.ACTION_WIFI_SETTINGS) }
+                "bluetooth" -> { title = "Bluetooth Settings"; Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) }
+                "camera" -> { title = "Camera"; Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE) }
+                "dialer" -> { title = "Phone Dialer"; Intent(Intent.ACTION_DIAL) }
+                "maps" -> { title = "Maps"; Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=nearby places")) }
+                else -> { sendToPageStatus("This phone action is not allowed."); return }
+            }
+            runOnUiThread {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Confirm phone action")
+                    .setMessage("JAADU wants to open $title. Continue?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Continue") { _, _ ->
+                        runCatching { startActivity(intent) }
+                            .onFailure { sendToPageStatus("$title is not available on this phone.") }
+                    }
+                    .show()
+            }
         }
     }
 

@@ -5,6 +5,9 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -23,7 +26,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.PermissionRequest
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
@@ -40,6 +42,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val imagePickerRequest = 53
     @Volatile private var pendingImagePrompt = "Describe this image in Hindi."
     @Volatile private var pendingImageHistory = "[]"
+    @Volatile private var pendingWakeStart = false
+    private var wakeReceiverRegistered = false
     private val prefs by lazy { getSharedPreferences("jaadu_mobile", MODE_PRIVATE) }
     private val modelFile by lazy { File(filesDir, "models/jaadu-model.litertlm") }
 

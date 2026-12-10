@@ -7,17 +7,18 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.jaadu.assistant"
-        minSdk = 24
+        minSdk = 28
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions { jvmTarget = "21" }
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.10.0")
 }

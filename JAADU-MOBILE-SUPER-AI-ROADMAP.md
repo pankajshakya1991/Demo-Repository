@@ -39,7 +39,7 @@ These items are code-integrated but still require successful CI and on-device ve
 ## Remaining mobile-only work
 1. Resumable, checksum-verified model download manager; keep model weights separate from the APK.
 2. Explicit user-started wake-word foreground service using a real offline keyword-spotting model, visible notification and Android microphone restrictions.
-3. Speech language selection and offline voice availability checks; on-device recognition is preferred where supported, with clear fallback warnings.
+3. Offline voice availability checks and device speech fallback testing; Hindi, English (India), and automatic/device-default input language selection are now wired into the app.
 4. Long-term semantic memory, editable memory controls, and encrypted backup/export/restore. Current conversation history is AES-GCM encrypted in Android Keystore.
 5. A modular agent/tool registry and planning loop; keep sensitive actions behind native confirmation.
 6. Physical-device validation of Gemma 3n vision, text inference, memory use, thermal behavior and battery usage.

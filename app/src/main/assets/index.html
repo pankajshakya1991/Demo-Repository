@@ -23,8 +23,8 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 <div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">LOCAL AI WHEN MODEL IS INSTALLED · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
-const $=id=>document.getElementById(id);let history=JSON.parse(localStorage.getItem('jaadu_history')||'[]'),quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null;
-function save(){if(!ownerMode)return;localStorage.setItem('jaadu_history',JSON.stringify(history.slice(-100)));renderHistory()}
+const $=id=>document.getElementById(id);let history=[],quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null;
+function save(){if(!ownerMode)return;Android.saveHistory(JSON.stringify(history.slice(-100)));renderHistory()}
 function initAuth(){
  if(!window.Android){$('authHint').textContent='Native secure authentication requires the Android app.';return}
  authSetup=!Android.isOwnerPinConfigured();
@@ -36,7 +36,7 @@ function initAuth(){
 }
 function showOwnerLogin(){authSetup=false;$('ownerPinConfirm').style.display='none';$('authTitle').textContent='OWNER LOGIN';$('authDescription').textContent='Enter your owner PIN to unlock JAADU.';$('ownerPin').type='password';$('ownerPin').maxLength=12;$('ownerPin').placeholder='••••••';$('ownerSubmit').textContent='UNLOCK';$('guestStart').style.display='inline-block';$('ownerSubmit').onclick=ownerLogin;}
 function ownerLogin(){const pin=$('ownerPin').value.trim();$('ownerPin').value='';if(Android.verifyOwnerPin(pin))unlockOwner();else $('authHint').textContent='Incorrect PIN. Try again.';}
-function unlockOwner(){ownerMode=true;Android.beginOwnerSession();history=JSON.parse(localStorage.getItem('jaadu_history')||'[]');$('authGate').classList.add('hidden');renderHistory();refreshBrain();$('status').textContent='OWNER SESSION READY'}
+function unlockOwner(){ownerMode=true;Android.beginOwnerSession();history=JSON.parse(Android.loadHistory()||'[]');const legacy=localStorage.getItem('jaadu_history');if(history.length===0&&legacy){try{history=JSON.parse(legacy);Android.saveHistory(JSON.stringify(history.slice(-100)))}catch(e){history=[]}}localStorage.removeItem('jaadu_history');$('authGate').classList.add('hidden');renderHistory();refreshBrain();$('status').textContent='OWNER SESSION READY'}
 $('ownerSubmit').onclick=()=>{
  const pin=$('ownerPin').value.trim();$('ownerPin').value='';
  if(!/^\\d{6,12}$/.test(pin)){$('authHint').textContent='PIN must contain 6–12 digits.';return}

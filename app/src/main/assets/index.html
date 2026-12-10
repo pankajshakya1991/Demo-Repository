@@ -57,7 +57,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
 <div class="panel" id="panel"><div class="panel-head"><span>JAADU CONTROL DECK</span><button id="closeMenu">×</button></div><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div class="controls" id="toolsMenu"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="agents">AGENTS</button><button id="collab">COLLAB</button><button id="imageLab">IMAGE LAB</button><button id="security">PIN SETUP</button><button id="type">TYPE</button></div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk" aria-label="Start voice conversation">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">VOICE SESSION · TAP MIC TO START / STOP</small></div>
 <script>
-const $=id=>document.getElementById(id);let history=[],quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null;
+const $=id=>document.getElementById(id);let history=[],quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null,voiceActive=false;
 function save(){if(!ownerMode)return;Android.saveHistory(JSON.stringify(history.slice(-100)));renderHistory()}
 function initAuth(){
  if(!window.Android){$('authGate').classList.add('hidden');ownerMode=true;return}
@@ -130,39 +130,82 @@ function ask(q){if(ownerMode){history.push({role:'You',text:q,at:Date.now()});sa
 const quiz=[['भारत की राजधानी क्या है?','नई दिल्ली'],['भारत का राष्ट्रीय पशु कौन है?','बाघ'],['पानी का रासायनिक सूत्र क्या है?','H2O'],['सौरमंडल का सबसे बड़ा ग्रह कौन सा है?','बृहस्पति'],['भारत का संविधान कब लागू हुआ?','26 जनवरी 1950']];
 function startQuiz(){quizMode=true;quizIndex=Math.floor(Math.random()*quiz.length);reply('चलिए क्विज़ शुरू करते हैं। '+quiz[quizIndex][0]+' आपका जवाब क्या है?')}
 function searchWeb(q){let url='https://www.google.com/search?q='+encodeURIComponent(q);if(window.Android)Android.openWebsite(url);else location.href=url;reply('मैं इंटरनेट पर यह जानकारी खोज रहा हूँ: '+q+'. Search results browser में खुलेंगे।')}
-function command(q){q=q.trim();if(!q)return;ask(q);let s=q.toLowerCase();
-if(quizMode){let ans=quiz[quizIndex][1];if(s.includes(ans.toLowerCase())||s.includes('new delhi')||(s.includes('नई दिल्ली')&&quizIndex===0)){quizMode=false;reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{quizMode=false;reply('इसका सही जवाब है '+ans+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
-if(/(quiz|क्विज|प्रश्नोत्तरी)/i.test(s)){startQuiz();return}
-if(/(clear history|इतिहास मिटा|history delete)/i.test(s)){if(!ownerMode){reply('Only the owner can clear saved history.');return}history=[];save();reply('इस फोन की JAADU conversation history साफ कर दी गई।');return}
-if(/(stop|चुप|बंद करो)/i.test(s)){if(window.Android)Android.stopSpeaking();if('speechSynthesis'in window)speechSynthesis.cancel();$('status').textContent='STOPPED';return}
-if(/(time|समय)/i.test(s)){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
-if(/(date|तारीख|आज कौन सा दिन)/i.test(s)){reply('आज '+new Date().toLocaleDateString('hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' है।');return}
-if(/(internet search|web search|google search|इंटरनेट पर खोज|वेब पर खोज|ऑनलाइन सर्च)/i.test(s)){searchWeb(q);return}
-if(/(open|kholo|khol|खोलो).*(camera|कैमरा)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('camera');return}
-if(/(open|kholo|khol|खोलो).*(dialer|phone|कॉल)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('dialer');return}
-if(/(open|kholo|khol|खोलो).*(wifi|wi-fi)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('wifi');return}
-if(/(open|kholo|khol|खोलो).*(bluetooth)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('bluetooth');return}
-if(/(open|kholo|khol|खोलो).*(settings|सेटिंग)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('settings');return}
-if(/(open|kholo|khol|खोलो).*(maps|map|मैप)/i.test(s)){if(!ownerMode){reply('Phone controls are available only in owner mode.');return}Android.openPhoneAction('maps');return}
-let sites={youtube:'https://youtube.com',gmail:'https://mail.google.com',google:'https://google.com',maps:'https://maps.google.com',github:'https://github.com',chatgpt:'https://chatgpt.com'};
-for(let [n,u] of Object.entries(sites)){if(s.includes(n)&&/(open|kholo|khol|चलाओ)/i.test(s)){if(window.Android)Android.openWebsite(u);else window.open(u,'_blank');reply(n+' खोल रहा हूँ।');return}}
-if(!window.Android){reply('Android AI service उपलब्ध नहीं है।');return}
-$('status').textContent='JAADU सोच रहा है…';
-$('core').classList.add('speaking');
-try{Android.chat(q,ownerMode?JSON.stringify(history.slice(0,-1)):'[]')}catch(e){$('core').classList.remove('speaking');reply('Local AI service से संपर्क नहीं हो पाया।')}
+function command(q){
+ q=String(q||'').trim();if(!q)return;ask(q);
+ const s=q.toLowerCase().replace(/[.,!?]/g,' ').replace(/\\s+/g,' ');
+ const has=(...terms)=>terms.some(t=>s.includes(t));
+ const wantsOpen=/(open|launch|start|show|kholo|khol|khol do|chalao|chala do|dikhao|खोलो|खोल|चालू करो|शुरू करो|दिखाओ|on karo|चालू कर)/i.test(s);
+ if(quizMode){let ans=quiz[quizIndex][1];if(s.includes(ans.toLowerCase())||s.includes('new delhi')||(s.includes('नई दिल्ली')&&quizIndex===0)){quizMode=false;reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{quizMode=false;reply('इसका सही जवाब है '+ans+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
+ if(has('quiz','क्विज','प्रश्नोत्तरी')){startQuiz();return}
+ if(has('stop listening','stop voice','stop speaking','stop','chup','chup ho jao','band karo','रुको','चुप','बंद करो')){if(window.Android){Android.stopVoiceSession();Android.stopSpeaking()}voiceActive=false;$('talk').classList.remove('active');$('core').classList.remove('listening','thinking','speaking');$('status').textContent='VOICE SESSION STOPPED';return}
+ if(has('time','समय','kitne baje')){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
+ if(has('date','तारीख','आज कौन सा दिन','aaj ki date','aaj ka din')){reply('आज '+new Date().toLocaleDateString('hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' है।');return}
+ if(has('help','what can you do','commands','tum kya kar sakte','क्या कर सकते','मदद','help me')){reply('मैं Hindi और English में बात कर सकता हूँ, समय और तारीख बता सकता हूँ, web search खोल सकता हूँ, और आपकी अनुमति से Camera, Wi-Fi, Bluetooth, Settings, Maps, Gallery, Clock और installed apps खोल सकता हूँ। General AI बातचीत के लिए local brain model import होना चाहिए।');return}
+ if(has('hello','hi jaadu','hey jaadu','hello jaadu','namaste','नमस्ते','good morning','good evening','kaise ho','कैसे हो')){reply('Hello! मैं JAADU हूँ। मैं सुन रहा हूँ। बताइए, क्या करना है?');return}
+ if(has('who are you','your name','tum kaun ho','तुम कौन हो','आप कौन हो')){reply('मैं JAADU हूँ, आपका personal AI assistant. मैं voice commands समझकर जवाब देने और सुरक्षित phone actions में मदद करने के लिए बना हूँ।');return}
+ if(has('thank you','thanks','शुक्रिया','धन्यवाद')){reply('आपका स्वागत है। बताइए, आगे क्या करना है?');return}
+ if(has('clear history','इतिहास मिटा','history delete')){if(!ownerMode){reply('Only the owner can clear saved history.');return}history=[];save();reply('इस फोन की JAADU conversation history साफ कर दी गई।');return}
+ if(has('internet search','web search','google search','search for','search on internet','इंटरनेट पर खोज','वेब पर खोज','ऑनलाइन सर्च','google par search')){let query=q.replace(/(search|google|web|internet|इंटरनेट|वेब|पर|करो|करना|खोजो|सर्च)/gi,' ').trim();if(!query)query=q;searchWeb(query);return}
+ if(has('wake mode on','enable wake','start wake mode','wake on','हे जादू चालू','वेक मोड चालू')){if(!ownerMode){reply('Wake Mode owner settings में उपलब्ध है।');return}Android.toggleWakeWord();reply('Wake Mode command भेज दी है।');return}
+ const phoneActions=[
+  {id:'camera',words:['camera','कैमरा','photo','फोटो','take picture','तस्वीर']},
+  {id:'dialer',words:['dialer','phone','call','फोन','कॉल','number dial']},
+  {id:'wifi',words:['wifi','wi-fi','वाईफाई','वाई फाई']},
+  {id:'bluetooth',words:['bluetooth','ब्लूटूथ']},
+  {id:'settings',words:['settings','setting','सेटिंग','सेटिंग्स']},
+  {id:'maps',words:['maps','map','मैप','रास्ता','navigation']},
+  {id:'clock',words:['clock','alarm','अलार्म','घड़ी','घadi']},
+  {id:'calendar',words:['calendar','कैलेंडर']},
+  {id:'gallery',words:['gallery','photos','गैलरी','फोटो गैलरी']},
+  {id:'contacts',words:['contacts','contact','संपर्क','कॉन्टैक्ट']}
+ ];
+ const action=phoneActions.find(x=>x.words.some(w=>s.includes(w)));
+ if(action&&(wantsOpen||has('turn on','switch on','enable','chalu karo','चालू करो','खोल दो','खोलना है'))){
+  if(!ownerMode){reply('इस phone action के लिए owner mode चाहिए।');return}
+  Android.openPhoneAction(action.id);reply('ठीक है। '+action.id+' खोलने के लिए स्क्रीन पर confirmation दीजिए।');return
+ }
+ const apps=[
+  ['youtube',['youtube','यूट्यूब']],['whatsapp',['whatsapp','व्हाट्सएप']],['gmail',['gmail','जीमेल']],['chrome',['chrome','क्रोम']],['google',['google app','गूगल']],['maps',['google maps','गूगल मैप']],['chatgpt',['chatgpt','chat gpt']],['github',['github','गिटहब']],['instagram',['instagram','इंस्टाग्राम']],['facebook',['facebook','फेसबुक']],['telegram',['telegram','टेलीग्राम']],['spotify',['spotify','स्पॉटिफाई']],['play store',['play store','playstore','प्ले स्टोर']]
+ ];
+ const app=apps.find(x=>x[1].some(w=>s.includes(w)));
+ if(app&&wantsOpen){
+  if(!ownerMode){reply('Apps खोलने के लिए owner mode चाहिए।');return}
+  const opened=Android.launchApp(app[0]);reply(opened?'ठीक है, '+app[0]+' खोल रहा हूँ।':app[0]+' इस फोन में installed नहीं है।');return
+ }
+ if(has('open browser','browser kholo','ब्राउज़र खोल','internet kholo')){if(window.Android)Android.openWebsite('https://www.google.com');reply('Browser खोल रहा हूँ।');return}
+ if(!window.Android){reply('Android AI service उपलब्ध नहीं है।');return}
+ let modelReady=false;
+ try{modelReady=JSON.parse(Android.modelStatus()).ready===true}catch(e){}
+ if(!modelReady){
+  reply('मैंने आपका command समझ लिया। Basic offline commands काम करते हैं, लेकिन general सवालों के लिए मेरा local AI brain अभी install नहीं है। Control Deck खोलकर GET MODEL और फिर IMPORT से compatible model load करें।');
+  return
+ }
+ $('status').textContent='JAADU IS THINKING…';
+ $('heard').textContent='PROCESSING YOUR REQUEST';
+ $('core').classList.remove('listening','speaking');$('core').classList.add('thinking');
+ try{Android.chat(q,ownerMode?JSON.stringify(history.slice(0,-1)):'[]')}catch(e){$('core').classList.remove('thinking');reply('Local AI service से संपर्क नहीं हो पाया।')}
 }
-window.jaaduAiReply=t=>{ $('core').classList.remove('speaking');history.push({role:'JAADU',text:t,at:Date.now()});save();say(t); };
-window.jaaduAiError=t=>{ $('core').classList.remove('speaking');reply(t); };
+window.jaaduAiReply=t=>{ $('core').classList.remove('thinking','listening');$('core').classList.add('speaking');$('heard').textContent='JAADU RESPONSE';history.push({role:'JAADU',text:t,at:Date.now()});save();say(t); };
+window.jaaduAiError=t=>{ $('core').classList.remove('thinking','listening');reply(t); };
 function refreshBrain(){if(!window.Android)return;try{let s=JSON.parse(Android.modelStatus());$('sys').textContent=s.ready?'LOCAL BRAIN READY':'MODEL REQUIRED';$('brainInfo').textContent=s.ready?'On-device AI is ready. Model: '+s.modelName+' · '+(s.visionReady?'Vision ready':'Text only')+' · Device RAM: '+s.ramGb+' GB':'No AI model loaded. Device RAM: '+s.ramGb+' GB (recommended: 6 GB+). Import a compatible .litertlm model to enable real AI chat.';}catch(e){$('brainInfo').textContent='Could not read local AI status.'}}
 function chooseModel(){if(!ownerMode){reply('Only the owner can change the local AI model.');return}reply('Select the downloaded .litertlm model file from your phone storage. JAADU will copy it into private app storage and load it locally.');if(window.Android)Android.selectModel();}
 function getModel(){if(!ownerMode){reply('Only the owner can download or change model files.');return}if(window.Android)Android.openWebsite('https://huggingface.co/litert-community/Gemma3-1B-IT');reply('Model page opened. Sign in to Hugging Face, accept the Gemma licence, then download gemma3-1b-it-int4.litertlm (about 584 MB). Return here and tap IMPORT.');}
 function getVisionModel(){if(!ownerMode){reply('Only the owner can download or change model files.');return}if(window.Android)Android.openWebsite('https://huggingface.co/google/gemma-3n-E2B-it-litert-lm');reply('Gemma 3n is the optional multimodal model for image understanding. Its model file is about 3.66 GB and requires accepting Google Gemma terms on Hugging Face. Download the .litertlm file, return here and tap IMPORT.');}
 function chooseVision(){if(!ownerMode){reply('Vision is available only in owner mode.');return}let state;try{state=JSON.parse(Android.modelStatus())}catch(e){state={visionReady:false}}if(!state.visionReady){reply('Current model is text-only. Use GET VISION to download the optional Gemma 3n multimodal model, then IMPORT it.');return}const prompt=$('command').value.trim()||'Describe this image in Hindi. Identify the main objects and important details.';$('command').value='';ask(prompt);$('status').textContent='Select an image for JAADU to analyze…';Android.selectImage(prompt,ownerMode?JSON.stringify(history.slice(0,-1)):'[]');}
 window.jaaduModelChanged=(message,success)=>{ $('status').textContent=message;refreshBrain(); };
-$('talk').onclick=()=>{if(window.Android){$('core').classList.add('listening');$('status').textContent='LISTENING…';Android.startListening()}else $('status').textContent='Native voice mode requires Android'};
-window.jaaduNativeResult=t=>{$('core').classList.remove('listening');$('status').textContent='PROCESSING';command(t)};
-window.jaaduNativeStatus=t=>$('status').textContent=t;
-$('type').onclick=()=>{$('panel').classList.toggle('show');$('command').focus()};
+function stopVoiceUi(){voiceActive=false;$('talk').classList.remove('active');$('core').classList.remove('listening','thinking');$('heard').textContent='TAP THE MIC AND SPEAK';}
+window.jaaduVoiceStopped=()=>stopVoiceUi();
+window.jaaduSpeechStarted=()=>{$('core').classList.remove('thinking');$('core').classList.add('speaking');};
+window.jaaduSpeechFinished=()=>{if(voiceActive){$('core').classList.remove('speaking','thinking');$('core').classList.add('listening');$('heard').textContent='I AM LISTENING';$('status').textContent='YOUR TURN · SPEAK NOW'}else $('core').classList.remove('speaking');};
+window.jaaduAudioLevel=level=>{$('core').style.setProperty('--audio-level',String(level));};
+window.jaaduNativePartialResult=t=>{$('heard').textContent=t.toUpperCase();};
+$('talk').onclick=()=>{if(!window.Android){$('status').textContent='Native voice mode requires Android';return}if(voiceActive){Android.stopVoiceSession();stopVoiceUi();return}voiceActive=true;$('talk').classList.add('active');$('core').classList.remove('thinking','speaking');$('core').classList.add('listening');$('heard').textContent='I AM LISTENING';$('status').textContent='LISTENING · HINDI / ENGLISH';Android.startListening();};
+window.jaaduNativeResult=t=>{$('core').classList.remove('listening');$('core').classList.add('thinking');$('heard').textContent='YOU: '+t.toUpperCase();$('status').textContent='UNDERSTANDING COMMAND';command(t)};
+window.jaaduNativeStatus=t=>{$('status').textContent=t;if(/LISTENING|I’m listening/i.test(t)){$('core').classList.remove('thinking','speaking');$('core').classList.add('listening')}else if(/PROCESSING|UNDERSTANDING|Switching/i.test(t)){$('core').classList.remove('listening','speaking');$('core').classList.add('thinking')}};
+
+$('menuToggle').onclick=()=>{$('panel').classList.toggle('show');if($('panel').classList.contains('show'))refreshBrain()};
+$('closeMenu').onclick=()=>$('panel').classList.remove('show');
+$('type').onclick=()=>{$('panel').classList.add('show');$('command').focus()};
 $('brain').onclick=()=>{$('panel').classList.add('show');refreshBrain()};
 $('model').onclick=chooseModel;
 $('getmodel').onclick=getModel;
@@ -183,6 +226,6 @@ $('quiz').onclick=()=>startQuiz();
 $('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';command(v)};
 $('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>command(b.dataset.q));
-renderHistory();refreshBrain();initAuth();refreshLanguage();refreshWakeMode();
+renderHistory();refreshBrain();initAuth();refreshLanguage();refreshWakeMode();$('status').textContent='SYSTEM READY · TAP MIC TO SPEAK';
 const c=$('stars'),x=c.getContext('2d');let w,h,pts=[];function size(){w=c.width=innerWidth;h=c.height=innerHeight;pts=Array.from({length:90},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random()*.7+.2}))}function draw(){x.clearRect(0,0,w,h);for(let p of pts){x.fillStyle='rgba(126,220,255,'+p.a+')';x.fillRect(p.x,p.y,p.r,p.r)}requestAnimationFrame(draw)}onresize=size;size();draw();
 </script></body></html>

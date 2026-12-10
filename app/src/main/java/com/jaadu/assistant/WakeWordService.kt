@@ -29,6 +29,7 @@ class WakeWordService : Service() {
         const val ACTION_STOP = "com.jaadu.assistant.WAKE_STOP"
         const val ACTION_WAKE_DETECTED = "com.jaadu.assistant.WAKE_DETECTED"
         const val ACTION_WAKE_ERROR = "com.jaadu.assistant.WAKE_ERROR"
+        const val ACTION_WAKE_STOPPED = "com.jaadu.assistant.WAKE_STOPPED"
         private const val CHANNEL_ID = "jaadu_wake_mode"
         private const val NOTIFICATION_ID = 7104
         private const val SAMPLE_RATE = 16_000
@@ -58,6 +59,7 @@ class WakeWordService : Service() {
             ACTION_STOP -> {
                 serviceStopping = true
                 getSharedPreferences("jaadu_mobile", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).putBoolean("wake_pending", false).apply()
+                sendBroadcast(Intent(ACTION_WAKE_STOPPED).setPackage(packageName))
                 stopCapture()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()

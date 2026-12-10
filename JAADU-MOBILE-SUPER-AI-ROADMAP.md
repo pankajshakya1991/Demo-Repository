@@ -23,6 +23,17 @@ LiteRT-LM Android guide: https://ai.google.dev/edge/litert-lm/android
 
 The published model allowlist lists 6 GB minimum device memory for this 1B model. Actual speed and reliability depend on phone chipset, RAM, Android version and available storage. A compatible model file is not included in the APK.
 
+## Added in the current mobile work increment
+- First-run owner PIN setup with confirmation; PBKDF2-HMAC-SHA256 salted hash stored locally, never the raw PIN.
+- Failed owner PIN attempts are rate-limited; five failures trigger a temporary lockout.
+- Quiz-gated limited guest session; guest mode does not load or save the owner's chat history and cannot import/change models or use phone controls.
+- WebView navigation is restricted to bundled local assets; external HTTP(S) links open outside the privileged WebView.
+- Allowlisted Android actions (camera, dialer, Wi-Fi, Bluetooth, Settings, Maps) require an explicit native confirmation dialog.
+- Prefer Android on-device speech recognition when the device supports it; otherwise the app warns that the fallback speech service may require internet.
+- CI workflow now checks embedded JavaScript syntax and AndroidManifest XML before building the APK.
+
+These items are code-integrated but still require successful CI and on-device verification before being called fully tested.
+
 ## Android features to complete in later mobile-only increments
 1. Model download manager with resumable download and verified checksums.
 2. Wake-word listening through a user-started, visible microphone foreground service; respect Android permission and background-start restrictions.

@@ -15,7 +15,7 @@ object WakeWordModelManager {
         ModelFile("decoder-epoch-12-avg-2-chunk-16-left-64.onnx", "f61ebd3eed3773a44d088d53dfae92dbb6aec4839f4dcaee2d402414741663a3", "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/decoder-epoch-12-avg-2-chunk-16-left-64.onnx?download=true"),
         ModelFile("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "eae9da0c7e1e6c6a3f4cc42d167899c388f6c6701b94cb96320e4f55df79624c", "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx?download=true"),
         ModelFile("tokens.txt", "fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53", "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/tokens.txt?download=true"),
-        ModelFile("bpe.vocab", "803d32d9858e47a5f764ae58c538ea370ecb5db3d58e98a8cda0b31bf4111", "https://huggingface.co/ipsilondev/sherpa-onnx-kws-zipformer/resolve/main/en/bpe.vocab?download=true")
+        ModelFile("bpe.vocab", "803718d32d9858e47a5f764ae58c538ea370ecb5db3d58e98a8cda0b31bf4111", "https://huggingface.co/ipsilondev/sherpa-onnx-kws-zipformer/resolve/main/en/bpe.vocab?download=true")
     )
 
     fun directory(context: Context): File =

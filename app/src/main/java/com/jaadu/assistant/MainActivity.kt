@@ -307,6 +307,34 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
+        @JavascriptInterface fun launchApp(app: String): Boolean {
+            val packages = mapOf(
+                "youtube" to "com.google.android.youtube",
+                "whatsapp" to "com.whatsapp",
+                "gmail" to "com.google.android.gm",
+                "chrome" to "com.android.chrome",
+                "google" to "com.google.android.googlequicksearchbox",
+                "maps" to "com.google.android.apps.maps",
+                "chatgpt" to "com.openai.chatgpt",
+                "github" to "com.github.android",
+                "instagram" to "com.instagram.android",
+                "facebook" to "com.facebook.katana",
+                "telegram" to "org.telegram.messenger",
+                "spotify" to "com.spotify.music",
+                "play store" to "com.android.vending"
+            )
+            val packageName = packages[app.lowercase(Locale.ROOT)] ?: return false
+            val launch = packageManager.getLaunchIntentForPackage(packageName)
+            if (launch == null) {
+                sendToPageStatus("$app is not installed on this phone.")
+                return false
+            }
+            runOnUiThread {
+                runCatching { startActivity(launch) }
+                    .onFailure { sendToPageStatus("Could not open $app.") }
+            }
+            return true
+        }
         @JavascriptInterface fun openSettings() {
             runOnUiThread { if (ownerSessionActive) startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) else sendToPageStatus("Owner access is required.") }
         }
@@ -321,6 +349,10 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
                 "camera" -> { title = "Camera"; Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE) }
                 "dialer" -> { title = "Phone Dialer"; Intent(Intent.ACTION_DIAL) }
                 "maps" -> { title = "Maps"; Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=nearby places")) }
+                "clock" -> { title = "Clock / Alarms"; Intent("android.intent.action.SHOW_ALARMS") }
+                "calendar" -> { title = "Calendar"; Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time")) }
+                "gallery" -> { title = "Gallery"; Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI) }
+                "contacts" -> { title = "Contacts"; Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.contacts/contacts")) }
                 else -> { sendToPageStatus("This phone action is not allowed."); return }
             }
             runOnUiThread {
@@ -481,7 +513,7 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() { sendToPageStatus("Understanding your command…") }
             override fun onError(error: Int) {
-                if (attempt + 1 < recognitionLanguages.size && voiceSessionActive || attempt + 1 < recognitionLanguages.size && !voiceSessionActive) {
+                if (attempt + 1 < recognitionLanguages.size) {
                     sendToPageStatus("Switching speech engine/language…")
                     startRecognitionAttempt(attempt + 1)
                 } else {

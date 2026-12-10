@@ -110,6 +110,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (ownerSessionActive) memoryStore.save(json.take(1_000_000)) else false
         @JavascriptInterface fun beginOwnerSession() { ownerSessionActive = true; localAi.resetConversation() }
         @JavascriptInterface fun beginGuestSession() { ownerSessionActive = false; localAi.resetConversation() }
+        @JavascriptInterface fun getSpeechLanguage(): String = prefs.getString("speech_language", "hi-IN") ?: "hi-IN"
+        @JavascriptInterface fun setSpeechLanguage(language: String): String {
+            val normalized = when (language.lowercase(Locale.ROOT)) {
+                "en-in", "english" -> "en-IN"
+                "auto" -> "auto"
+                else -> "hi-IN"
+            }
+            prefs.edit().putString("speech_language", normalized).apply()
+            return normalized
+        }
         @JavascriptInterface fun speak(text: String) {
             runOnUiThread {
                 val locale = if (text.any { it in '\u0900'..'\u097F' }) Locale("hi", "IN") else Locale("en", "IN")
@@ -237,8 +247,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+            val speechLanguage = prefs.getString("speech_language", "hi-IN") ?: "hi-IN"
+            if (speechLanguage != "auto") {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage)
+            }
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
         }

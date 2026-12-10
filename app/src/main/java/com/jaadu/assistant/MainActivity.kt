@@ -2,8 +2,10 @@ package com.jaadu.assistant
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -16,13 +18,18 @@ import android.webkit.WebViewClient
 import android.webkit.PermissionRequest
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import java.util.Locale
 import org.json.JSONObject
+import java.io.File
+import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var web: WebView
+    private lateinit var localAi: LocalAiEngine
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
+    private val modelPickerRequest = 52
+    private val prefs by lazy { getSharedPreferences("jaadu_mobile", MODE_PRIVATE) }
+    private val modelFile by lazy { File(filesDir, "models/jaadu-model.litertlm") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +41,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
             android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         )
+        localAi = LocalAiEngine(this)
         tts = TextToSpeech(this, this)
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -66,7 +74,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             runOnUiThread {
                 val locale = if (text.any { it in '\u0900'..'\u097F' }) Locale("hi", "IN") else Locale("en", "IN")
                 tts?.language = locale
-                tts?.speak(text.take(1800), TextToSpeech.QUEUE_FLUSH, null, "jaadu_reply")
+                tts?.speak(text.take(3000), TextToSpeech.QUEUE_FLUSH, null, "jaadu_reply")
             }
         }
         @JavascriptInterface fun stopSpeaking() { runOnUiThread { tts?.stop() } }
@@ -79,10 +87,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 beginRecognition()
             }
         }
+        @JavascriptInterface fun selectModel() {
+            runOnUiThread {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                startActivityForResult(intent, modelPickerRequest)
+            }
+        }
+        @JavascriptInterface fun modelStatus(): String {
+            val memory = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).memoryInfo.totalMem / (1024L * 1024L * 1024L)
+            return JSONObject().put("ready", localAi.isReady())
+                .put("modelExists", modelFile.exists())
+                .put("ramGb", memory)
+                .put("recommendedRamGb", 6)
+                .put("modelName", prefs.getString("model_name", "No model selected"))
+                .toString()
+        }
+        @JavascriptInterface fun chat(message: String, historyJson: String) {
+            localAi.chat(message.take(12000), historyJson.take(100000)) { success, result ->
+                runOnUiThread {
+                    val callback = if (success) "jaaduAiReply" else "jaaduAiError"
+                    web.evaluateJavascript("window.$callback && window.$callback(${JSONObject.quote(result)});", null)
+                }
+            }
+        }
         @JavascriptInterface fun openWebsite(url: String) {
             runOnUiThread {
                 if ((url.startsWith("https://") || url.startsWith("http://")) && url.length < 2048) {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                         .onFailure { sendToPageStatus("Could not open link") }
                 }
             }
@@ -123,6 +157,50 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         recognizer?.startListening(intent)
     }
 
+    private fun importModel(uri: Uri) {
+        Thread {
+            try {
+                val name = queryDisplayName(uri) ?: "selected-model.litertlm"
+                if (!name.endsWith(".litertlm", ignoreCase = true)) {
+                    sendToPageStatus("Please select a LiteRT-LM .litertlm model file.")
+                    return@Thread
+                }
+                val dir = File(filesDir, "models").apply { mkdirs() }
+                val temp = File(dir, "jaadu-model.part")
+                contentResolver.openInputStream(uri).use { input ->
+                    requireNotNull(input) { "Could not open selected model file." }
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                }
+                require(temp.length() >= 100_000_000L) { "The selected file is too small to be a full language model." }
+                val magic = temp.inputStream().use { stream -> ByteArray(4).also { stream.read(it) } }
+                require(String(magic, Charsets.US_ASCII) == "RTLM") { "This file is not a valid LiteRT-LM model bundle." }
+                if (modelFile.exists()) modelFile.delete()
+                check(temp.renameTo(modelFile)) { "Could not save the model in JAADU storage." }
+                prefs.edit().putString("model_name", name).apply()
+                localAi.load(modelFile) { success, message ->
+                    sendToPageStatus(message)
+                    web.post { web.evaluateJavascript("window.jaaduModelChanged && window.jaaduModelChanged(${JSONObject.quote(message)}, $success);", null) }
+                }
+            } catch (error: Throwable) {
+                sendToPageStatus("Model import failed: ${error.message ?: "unknown error"}")
+            }
+        }.start()
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) return cursor.getString(0)
+        }
+        return null
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == modelPickerRequest && resultCode == RESULT_OK) {
+            data?.data?.let { importModel(it) }
+        }
+    }
+
     private fun sendToPage(value: String) {
         web.post { web.evaluateJavascript("window.jaaduNativeResult && window.jaaduNativeResult(${JSONObject.quote(value)});", null) }
     }
@@ -138,6 +216,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         recognizer?.destroy()
         tts?.stop()
         tts?.shutdown()
+        localAi.close()
         web.destroy()
         super.onDestroy()
     }

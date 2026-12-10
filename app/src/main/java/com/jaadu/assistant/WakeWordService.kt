@@ -35,6 +35,7 @@ class WakeWordService : Service() {
     }
 
     @Volatile private var running = false
+    @Volatile private var serviceStopping = false
     @Volatile private var audioRecord: AudioRecord? = null
     @Volatile private var worker: Thread? = null
     @Volatile private var spotter: KeywordSpotter? = null
@@ -55,6 +56,7 @@ class WakeWordService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                serviceStopping = true
                 getSharedPreferences("jaadu_settings", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).apply()
                 stopCapture()
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -161,8 +163,10 @@ class WakeWordService : Service() {
             stream = null
             runCatching { spotter?.release() }
             spotter = null
-            val wakePending = getSharedPreferences("jaadu_settings", MODE_PRIVATE).getBoolean("wake_pending", false)
-            updateNotification(if (wakePending) "Wake word detected · tap to talk" else "Wake mode paused")
+            if (!serviceStopping) {
+                val wakePending = getSharedPreferences("jaadu_settings", MODE_PRIVATE).getBoolean("wake_pending", false)
+                updateNotification(if (wakePending) "Wake word detected · tap to talk" else "Wake mode paused")
+            }
         }
     }
 
@@ -209,6 +213,7 @@ class WakeWordService : Service() {
     }
 
     override fun onDestroy() {
+        serviceStopping = true
         stopCapture()
         super.onDestroy()
     }

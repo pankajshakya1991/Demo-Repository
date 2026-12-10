@@ -57,7 +57,7 @@ class WakeWordService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 serviceStopping = true
-                getSharedPreferences("jaadu_mobile", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).apply()
+                getSharedPreferences("jaadu_mobile", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).putBoolean("wake_pending", false).apply()
                 stopCapture()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()

@@ -97,6 +97,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun isOwnerPinConfigured(): Boolean = ownerAuth.isConfigured()
         @JavascriptInterface fun createOwnerPin(pin: String): Boolean = ownerAuth.create(pin)
         @JavascriptInterface fun verifyOwnerPin(pin: String): Boolean = ownerAuth.verify(pin)
+        @JavascriptInterface fun beginOwnerSession() { localAi.resetConversation() }
+        @JavascriptInterface fun beginGuestSession() { localAi.resetConversation() }
         @JavascriptInterface fun speak(text: String) {
             runOnUiThread {
                 val locale = if (text.any { it in '\u0900'..'\u097F' }) Locale("hi", "IN") else Locale("en", "IN")

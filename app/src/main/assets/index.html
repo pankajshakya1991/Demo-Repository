@@ -17,7 +17,7 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.5</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
-<div class="controls"><button id="brain">BRAIN</button><button id="model">MODEL</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="type">TYPE</button></div>
+<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="type">TYPE</button></div>
 <div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">ON-DEVICE AI · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
@@ -49,7 +49,8 @@ try{Android.chat(q,JSON.stringify(history.slice(0,-1)))}catch(e){$('core').class
 window.jaaduAiReply=t=>{ $('core').classList.remove('speaking');history.push({role:'JAADU',text:t,at:Date.now()});save();say(t); };
 window.jaaduAiError=t=>{ $('core').classList.remove('speaking');reply(t); };
 function refreshBrain(){if(!window.Android)return;try{let s=JSON.parse(Android.modelStatus());$('sys').textContent=s.ready?'LOCAL BRAIN READY':'MODEL REQUIRED';$('brainInfo').textContent=s.ready?'On-device AI is ready. Model: '+s.modelName+' · Device RAM: '+s.ramGb+' GB':'No AI model loaded. Device RAM: '+s.ramGb+' GB (recommended: 6 GB+). Import a compatible .litertlm model to enable real AI chat.';}catch(e){$('brainInfo').textContent='Could not read local AI status.'}}
-function chooseModel(){reply('Select a compatible .litertlm model file from your phone storage. The recommended Gemma 3 1B int4 model is about 584 MB and requires accepting its model licence.');if(window.Android)Android.selectModel();}
+function chooseModel(){reply('Select the downloaded .litertlm model file from your phone storage. JAADU will copy it into private app storage and load it locally.');if(window.Android)Android.selectModel();}
+function getModel(){if(window.Android)Android.openWebsite('https://huggingface.co/litert-community/Gemma3-1B-IT');reply('Model page opened. Sign in to Hugging Face, accept the Gemma licence, then download gemma3-1b-it-int4.litertlm (about 584 MB). Return here and tap IMPORT.');}
 window.jaaduModelChanged=(message,success)=>{ $('status').textContent=message;refreshBrain(); };
 $('talk').onclick=()=>{if(window.Android){$('core').classList.add('listening');$('status').textContent='LISTENING…';Android.startListening()}else $('status').textContent='Native voice mode requires Android'};
 window.jaaduNativeResult=t=>{$('core').classList.remove('listening');$('status').textContent='PROCESSING';command(t)};
@@ -57,6 +58,7 @@ window.jaaduNativeStatus=t=>$('status').textContent=t;
 $('type').onclick=()=>{$('panel').classList.toggle('show');$('command').focus()};
 $('brain').onclick=()=>{$('panel').classList.add('show');refreshBrain()};
 $('model').onclick=chooseModel;
+$('getmodel').onclick=getModel;
 $('memory').onclick=()=>{$('panel').classList.add('show');renderHistory()};
 $('quiz').onclick=()=>startQuiz();
 $('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';command(v)};

@@ -34,6 +34,7 @@ The published model allowlist lists 6 GB minimum device memory for this 1B model
 - Optional image understanding path: import a Gemma 3n `.litertlm` model, enable the LiteRT-LM GPU vision backend, select an image, downsample it to 1024px and send it to the local model. The compact Gemma 3-1B model remains text-only. This path still needs CI and physical-device validation.
 - Offline wake-word path: sherpa-onnx keyword spotting for “Hey JAADU”, a checksum-verified small English KWS model downloaded separately, explicit owner-only start/stop controls, and a visible microphone foreground-service notification. Wake detection hands off to speech recognition and pauses KWS while the command is captured. This needs CI and real-device battery/sensitivity testing.
 - Role-based agent registry: Head, Planner, Developer, Research, Memory, and Vision profiles route through isolated conversations on the shared local model; Device and Wake are native specialist modules. The UI exposes the registry and explicitly identifies that LLM roles share one model rather than being separate model downloads.
+- Explicit COLLAB pipeline: Planner, Developer, Research, and Memory specialist passes run sequentially on the shared model; the Head Agent synthesizes their reports. This is role-based collaboration, not parallel independent models.
 - CI workflow now checks embedded JavaScript syntax and AndroidManifest XML before building the APK.
 
 These items are code-integrated but still require successful CI and on-device verification before being called fully tested.
@@ -43,7 +44,7 @@ These items are code-integrated but still require successful CI and on-device ve
 2. Physical-device validation of wake-word sensitivity, battery use, and Android/OEM background restrictions; the user-started foreground service and offline keyword-spotting integration are now in code.
 3. Offline voice availability checks and device speech fallback testing; Hindi, English (India), and automatic/device-default input language selection are now wired into the app.
 4. Long-term semantic memory, editable memory controls, and encrypted backup/export/restore. Current conversation history is AES-GCM encrypted in Android Keystore.
-5. Multi-step agent planning and real tool invocation. The role-based registry is now integrated, but the LLM specialist roles share one model and do not yet collaborate autonomously; sensitive actions remain behind native confirmation.
+5. Deeper tool invocation, shared agent state, and adaptive multi-step collaboration. The current COLLAB mode runs specialist prompts sequentially on one model; sensitive actions remain behind native confirmation.
 6. Physical-device validation of Gemma 3n vision, text inference, memory use, thermal behavior and battery usage.
 7. A pluggable image-generation provider. No working on-device diffusion engine is claimed yet.
 8. Expand safe Android actions only where Android supports them and permissions/confirmation are appropriate.

@@ -161,7 +161,8 @@ class WakeWordService : Service() {
             stream = null
             runCatching { spotter?.release() }
             spotter = null
-            updateNotification("Wake mode paused")
+            val wakePending = getSharedPreferences("jaadu_settings", MODE_PRIVATE).getBoolean("wake_pending", false)
+            updateNotification(if (wakePending) "Wake word detected · tap to talk" else "Wake mode paused")
         }
     }
 

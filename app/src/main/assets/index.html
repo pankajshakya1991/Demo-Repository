@@ -129,10 +129,10 @@ function reply(t){if(ownerMode){history.push({role:'JAADU',text:t,at:Date.now()}
 function ask(q){if(ownerMode){history.push({role:'You',text:q,at:Date.now()});save()}}
 const quiz=[['भारत की राजधानी क्या है?','नई दिल्ली'],['भारत का राष्ट्रीय पशु कौन है?','बाघ'],['पानी का रासायनिक सूत्र क्या है?','H2O'],['सौरमंडल का सबसे बड़ा ग्रह कौन सा है?','बृहस्पति'],['भारत का संविधान कब लागू हुआ?','26 जनवरी 1950']];
 function startQuiz(){quizMode=true;quizIndex=Math.floor(Math.random()*quiz.length);reply('चलिए क्विज़ शुरू करते हैं। '+quiz[quizIndex][0]+' आपका जवाब क्या है?')}
-function searchWeb(q){let url='https://www.google.com/search?q='+encodeURIComponent(q);if(window.Android)Android.openWebsite(url);else location.href=url;reply('मैं इंटरनेट पर यह जानकारी खोज रहा हूँ: '+q+'. Search results browser में खुलेंगे।')}
+function searchWeb(q){let url='https://www.google.com/search?q='+encodeURIComponent(q);if(window.Android){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}Android.openWebsite(url);$('status').textContent='WEB SEARCH OPENED';$('heard').textContent='SEARCHING: '+q.toUpperCase()}else location.href=url;}
 function command(q){
  q=String(q||'').trim();if(!q)return;ask(q);
- const s=q.toLowerCase().replace(/[.,!?]/g,' ').replace(/\\s+/g,' ');
+ const s=q.toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ');
  const has=(...terms)=>terms.some(t=>s.includes(t));
  const wantsOpen=/(open|launch|start|show|kholo|khol|khol do|chalao|chala do|dikhao|खोलो|खोल|चालू करो|शुरू करो|दिखाओ|on karo|चालू कर)/i.test(s);
  if(quizMode){let ans=quiz[quizIndex][1];if(s.includes(ans.toLowerCase())||s.includes('new delhi')||(s.includes('नई दिल्ली')&&quizIndex===0)){quizMode=false;reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{quizMode=false;reply('इसका सही जवाब है '+ans+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
@@ -170,9 +170,9 @@ function command(q){
  const app=apps.find(x=>x[1].some(w=>s.includes(w)));
  if(app&&wantsOpen){
   if(!ownerMode){reply('Apps खोलने के लिए owner mode चाहिए।');return}
-  const opened=Android.launchApp(app[0]);reply(opened?'ठीक है, '+app[0]+' खोल रहा हूँ।':app[0]+' इस फोन में installed नहीं है।');return
+  const opened=Android.launchApp(app[0]);if(opened){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}$('status').textContent='OPENING '+app[0].toUpperCase();$('heard').textContent=app[0].toUpperCase()+' LAUNCH REQUESTED'}else reply(app[0]+' इस फोन में installed नहीं है।');return
  }
- if(has('open browser','browser kholo','ब्राउज़र खोल','internet kholo')){if(window.Android)Android.openWebsite('https://www.google.com');reply('Browser खोल रहा हूँ।');return}
+ if(has('open browser','browser kholo','ब्राउज़र खोल','internet kholo')){if(window.Android){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}Android.openWebsite('https://www.google.com');$('status').textContent='BROWSER OPENED'}return}
  if(!window.Android){reply('Android AI service उपलब्ध नहीं है।');return}
  let modelReady=false;
  try{modelReady=JSON.parse(Android.modelStatus()).ready===true}catch(e){}

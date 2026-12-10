@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#030711"><title>JAADU v0.6</title>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#030711"><title>JAADU v0.8</title>
 <style>
 .authgate{position:fixed;z-index:50;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#020712f5;backdrop-filter:blur(16px)}.authcard{width:min(100%,360px);padding:24px;border:1px solid #59dfff88;border-radius:20px;background:linear-gradient(160deg,#102944,#071322);box-shadow:0 0 55px #168dff33;text-align:center}.authcard h2{font-weight:400;letter-spacing:3px;margin:0 0 8px}.authcard p{font-size:12px;line-height:1.5;color:#a9cbdc}.authcard input{width:100%;margin:10px 0;text-align:center;letter-spacing:6px;font-size:20px}.authcard button{margin:5px}.authhint{min-height:32px;color:#8fdcf4;font-size:11px}.authgate.hidden{display:none}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf7ff;font-family:Segoe UI,Arial,sans-serif}body{background:radial-gradient(ellipse at 50% 45%,#12385b 0,#071327 38%,#02050c 78%)}
@@ -14,14 +14,48 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 .panel{position:absolute;display:none;bottom:105px;left:10px;right:10px;max-height:43%;overflow:auto;padding:12px;border:1px solid #4cbde966;border-radius:15px;background:#06182bf2}.panel.show{display:block}.inputrow{display:flex;gap:7px;margin-bottom:8px}input{min-width:0;flex:1;background:#0b1b2d;border:1px solid #31516b;border-radius:10px;padding:12px;color:white;font-size:14px}#send{background:linear-gradient(135deg,#63eaff,#9b72ff);color:#07101e;font-weight:bold}
 #history{font-size:12px;line-height:1.45;max-height:130px;overflow:auto;color:#c6e7f4}.entry{padding:7px 0;border-bottom:1px solid #29445b}.you{color:#70dfff}.jaadu{color:#d5c3ff}.quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.quick button{padding:7px 9px}
 @media(max-height:650px){.title{top:7%}.core{width:min(48vh,250px);height:min(48vh,250px)}.bottom{bottom:8px}.panel{max-height:38%;bottom:90px}}
+
+/* JAADU holographic voice-first HUD */
+.brand{letter-spacing:3px;color:#bdefff;text-shadow:0 0 12px #38cfff}.brand span{font-size:8px;color:#648da9;margin-left:7px}
+.state{font-size:8px;color:#75dfff;text-shadow:0 0 10px #19bfff}
+.title{top:9%;font-size:20px;letter-spacing:8px;text-shadow:0 0 30px #42dfff}
+.sub{font-size:8px;letter-spacing:3px}
+.core{top:43%;width:min(74vw,370px);height:min(74vw,370px);border:1px solid #54dfff77;box-shadow:0 0 18px #1aaeff33,0 0 70px #168dff22,inset 0 0 55px #168dff20}
+.core:before{inset:4%;border:1px dashed #59dcff88;animation:spin 32s linear infinite}
+.core:after{inset:14%;border:1px solid #9c82ff77;box-shadow:0 0 22px #5bdfff33;animation:spin 18s linear infinite reverse}
+.orb{width:42%;height:42%;background:radial-gradient(circle at 32% 25%,#f2ffff 0,#8af5ff 7%,#2eb4e9 22%,#1262a5 43%,#10295f 66%,#030817 84%);box-shadow:0 0 24px #6df2ff,0 0 65px #168dff99,0 0 125px #6e68ff55;animation:breathe 3.8s ease-in-out infinite}
+.core-tag,.core-coords{position:absolute;z-index:2;left:0;width:100%;text-align:center;letter-spacing:4px;font-size:8px;color:#9feaff;text-shadow:0 0 12px #28bfff}
+.core-tag{top:27%}.core-coords{bottom:24%;font-size:7px;color:#668fae}
+.core.listening .orb{box-shadow:0 0 55px #8fffff,0 0 140px #168dff,0 0 190px #756aff66;animation:breathe .8s infinite}
+.core.thinking .orb{animation:breathe 1.1s infinite;filter:hue-rotate(20deg) brightness(1.3)}
+.core.speaking .orb{animation:breathe .7s infinite;filter:brightness(1.5)}
+.heard{position:absolute;top:70%;width:100%;padding:0 28px;text-align:center;font-size:10px;letter-spacing:2px;color:#b6e9f8;min-height:18px;text-shadow:0 0 12px #20bfff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wave{position:absolute;top:74%;left:50%;transform:translateX(-50%);height:24px;display:flex;align-items:center;gap:4px;opacity:.28}
+.wave i{display:block;width:2px;height:5px;border-radius:4px;background:#72eaff;box-shadow:0 0 8px #30cfff}
+.listening~.wave i{animation:wave .65s ease-in-out infinite alternate}
+.wave i:nth-child(2n){animation-delay:.15s}.wave i:nth-child(3n){animation-delay:.3s}
+@keyframes wave{to{height:22px;opacity:1}}
+.menu-toggle{position:absolute;z-index:8;right:14px;top:48px;width:42px;height:42px;padding:0;border-radius:50%;font-size:22px;background:#06192dbb;box-shadow:0 0 20px #2acfff33}
+.controls{display:flex;position:static;max-width:none;justify-content:center;gap:7px;margin:8px 0 12px}
+.controls button{font-size:9px;padding:8px 10px}
+.panel{z-index:10;bottom:92px;max-height:68%;padding:13px;background:linear-gradient(155deg,#061a30f7,#030a16f7);border-color:#59dfff77;box-shadow:0 0 35px #0d8ac944,inset 0 0 30px #136ca022}
+.panel-head{display:flex;justify-content:space-between;align-items:center;font-size:9px;letter-spacing:3px;color:#8feaff;margin-bottom:10px}
+.panel-head button{padding:3px 10px;font-size:18px}
+.bottom{bottom:13px;gap:8px}
+#talk{width:68px;height:68px;border:1px solid #76edff;background:radial-gradient(circle,#174b70,#07192b 72%);color:#bdf8ff;font-size:25px;box-shadow:0 0 18px #3dcfff66,0 0 45px #1b8fff44,inset 0 0 15px #46cfff33}
+#talk.active{background:radial-gradient(circle,#2c8ab4,#09223c 72%);box-shadow:0 0 28px #80ffff,0 0 75px #168dff99;animation:micPulse 1.2s infinite}
+@keyframes micPulse{50%{transform:scale(1.06);filter:brightness(1.3)}}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.13;background:repeating-linear-gradient(0deg,transparent 0 3px,#4acfff 4px,transparent 5px);mix-blend-mode:screen}
+.shade{z-index:2}.brand,.state,.title,.core,.heard,.wave,.bottom,.menu-toggle,.panel{z-index:3}
+@media(max-height:700px){.core{top:42%;width:min(58vh,290px);height:min(58vh,290px)}.heard{top:68%}.wave{top:73%}.title{top:8%}}
 </style></head><body>
 <div class="authgate hidden" id="authGate"><div class="authcard"><div style="font-size:10px;letter-spacing:4px;color:#7bdfff;margin-bottom:16px">JAADU · SECURE ACCESS</div><h2 id="authTitle">OWNER SETUP</h2><p id="authDescription">Create a 6–12 digit owner PIN. It stays on this phone as a salted hash.</p><input id="ownerPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" /><input id="ownerPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Confirm owner PIN" /><div class="authhint" id="authHint"></div><button id="ownerSubmit">CREATE PIN</button><button id="skipPin">NOT NOW</button><button id="biometricLogin" style="display:none">USE PHONE BIOMETRIC</button><div><button id="guestStart">GUEST ACCESS · QUIZ</button></div><div style="font-size:9px;color:#688ba3;margin-top:10px">Guest mode does not access saved owner chat history or model settings.</div><div style="font-size:9px;color:#688ba3;margin-top:7px">Keep this PIN safe. Reset currently requires clearing app data, which also removes the local model and history.</div></div></div>
-<canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.6</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
-<div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
-<div class="core" id="core"><div class="orb"></div></div>
-<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="agents">AGENTS</button><button id="collab">COLLAB</button><button id="imageLab">IMAGE LAB</button><button id="security">PIN SETUP</button><button id="type">TYPE</button></div>
-<div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
-<div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">LOCAL AI WHEN MODEL IS INSTALLED · HISTORY SAVED ON THIS PHONE</small></div>
+<canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU <span>NEURAL INTERFACE</span></div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
+<div class="title">JAADU<span class="sub">PERSONAL AI · VOICE INTERFACE</span></div>
+<div class="core" id="core"><div class="orb"></div><div class="core-tag">J.A.D.U</div><div class="core-coords">NEURAL CORE · ONLINE</div></div><div class="heard" id="heard">TAP THE MIC AND SPEAK</div><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<button class="menu-toggle" id="menuToggle" aria-label="Open settings">☷</button>
+<div class="panel" id="panel"><div class="panel-head"><span>JAADU CONTROL DECK</span><button id="closeMenu">×</button></div><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div class="controls" id="toolsMenu"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="agents">AGENTS</button><button id="collab">COLLAB</button><button id="imageLab">IMAGE LAB</button><button id="security">PIN SETUP</button><button id="type">TYPE</button></div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
+<div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk" aria-label="Start voice conversation">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">VOICE SESSION · TAP MIC TO START / STOP</small></div>
 <script>
 const $=id=>document.getElementById(id);let history=[],quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null;
 function save(){if(!ownerMode)return;Android.saveHistory(JSON.stringify(history.slice(-100)));renderHistory()}

@@ -58,6 +58,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
             android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         )
+        if (prefs.getBoolean("wake_enabled", false) && !isWakeWordServiceRunning()) {
+            prefs.edit().putBoolean("wake_enabled", false).putBoolean("wake_pending", false).apply()
+        }
         localAi = LocalAiEngine(this)
         ownerAuth = OwnerAuth(this)
         memoryStore = SecureMemoryStore(this)
@@ -253,6 +256,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     }
                     .show()
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun isWakeWordServiceRunning(): Boolean {
+        val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        return manager.getRunningServices(Int.MAX_VALUE).any {
+            it.service.className == WakeWordService::class.java.name
         }
     }
 

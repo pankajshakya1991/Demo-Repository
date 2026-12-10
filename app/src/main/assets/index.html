@@ -15,7 +15,7 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 #history{font-size:12px;line-height:1.45;max-height:130px;overflow:auto;color:#c6e7f4}.entry{padding:7px 0;border-bottom:1px solid #29445b}.you{color:#70dfff}.jaadu{color:#d5c3ff}.quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.quick button{padding:7px 9px}
 @media(max-height:650px){.title{top:7%}.core{width:min(48vh,250px);height:min(48vh,250px)}.bottom{bottom:8px}.panel{max-height:38%;bottom:90px}}
 </style></head><body>
-<div class="authgate" id="authGate"><div class="authcard"><div style="font-size:10px;letter-spacing:4px;color:#7bdfff;margin-bottom:16px">JAADU · SECURE ACCESS</div><h2 id="authTitle">OWNER SETUP</h2><p id="authDescription">Create a 6–12 digit owner PIN. It stays on this phone as a salted hash.</p><input id="ownerPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" /><div class="authhint" id="authHint"></div><button id="ownerSubmit">CREATE PIN</button><div><button id="guestStart">GUEST ACCESS · QUIZ</button></div><div style="font-size:9px;color:#688ba3;margin-top:10px">Guest mode does not access saved owner chat history or model settings.</div></div></div>
+<div class="authgate" id="authGate"><div class="authcard"><div style="font-size:10px;letter-spacing:4px;color:#7bdfff;margin-bottom:16px">JAADU · SECURE ACCESS</div><h2 id="authTitle">OWNER SETUP</h2><p id="authDescription">Create a 6–12 digit owner PIN. It stays on this phone as a salted hash.</p><input id="ownerPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" /><input id="ownerPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Confirm owner PIN" /><div class="authhint" id="authHint"></div><button id="ownerSubmit">CREATE PIN</button><div><button id="guestStart">GUEST ACCESS · QUIZ</button></div><div style="font-size:9px;color:#688ba3;margin-top:10px">Guest mode does not access saved owner chat history or model settings.</div></div></div>
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.5</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
@@ -31,9 +31,10 @@ function initAuth(){
  $('authTitle').textContent=authSetup?'OWNER SETUP':'OWNER LOGIN';
  $('authDescription').textContent=authSetup?'Create a 6–12 digit owner PIN. Only a salted hash is saved on this phone.':'Enter your owner PIN to unlock JAADU.';
  $('ownerSubmit').textContent=authSetup?'CREATE PIN':'UNLOCK';
+ $('ownerPinConfirm').style.display=authSetup?'block':'none';
  $('guestStart').style.display=authSetup?'none':'inline-block';
 }
-function showOwnerLogin(){authSetup=false;$('authTitle').textContent='OWNER LOGIN';$('authDescription').textContent='Enter your owner PIN to unlock JAADU.';$('ownerPin').type='password';$('ownerPin').maxLength=12;$('ownerPin').placeholder='••••••';$('ownerSubmit').textContent='UNLOCK';$('guestStart').style.display='inline-block';$('ownerSubmit').onclick=ownerLogin;}
+function showOwnerLogin(){authSetup=false;$('ownerPinConfirm').style.display='none';$('authTitle').textContent='OWNER LOGIN';$('authDescription').textContent='Enter your owner PIN to unlock JAADU.';$('ownerPin').type='password';$('ownerPin').maxLength=12;$('ownerPin').placeholder='••••••';$('ownerSubmit').textContent='UNLOCK';$('guestStart').style.display='inline-block';$('ownerSubmit').onclick=ownerLogin;}
 function ownerLogin(){const pin=$('ownerPin').value.trim();$('ownerPin').value='';if(Android.verifyOwnerPin(pin))unlockOwner();else $('authHint').textContent='Incorrect PIN. Try again.';}
 function unlockOwner(){ownerMode=true;history=JSON.parse(localStorage.getItem('jaadu_history')||'[]');$('authGate').classList.add('hidden');renderHistory();refreshBrain();$('status').textContent='OWNER SESSION READY'}
 $('ownerSubmit').onclick=()=>{

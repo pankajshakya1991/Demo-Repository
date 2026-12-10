@@ -25,6 +25,7 @@ The published model allowlist lists 6 GB minimum device memory for this 1B model
 
 ## Added in the current mobile work increment
 - First-run owner PIN setup with confirmation; PBKDF2-HMAC-SHA256 salted hash stored locally, never the raw PIN.
+- Owner conversation history is encrypted with AES-GCM using an Android Keystore key; guest mode cannot read or write the owner's encrypted history. Existing WebView local history is migrated on owner unlock.
 - Failed owner PIN attempts are rate-limited; five failures trigger a temporary lockout.
 - Quiz-gated limited guest session; guest mode does not load or save the owner's chat history, resets the live model conversation context on role changes, and cannot import/change models or use phone controls.
 - WebView navigation is restricted to bundled local assets; external HTTP(S) links open outside the privileged WebView.

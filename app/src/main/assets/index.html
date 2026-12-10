@@ -19,7 +19,7 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.5</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
-<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="type">TYPE</button></div>
+<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="agents">AGENTS</button><button id="type">TYPE</button></div>
 <div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">LOCAL AI WHEN MODEL IS INSTALLED · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
@@ -54,7 +54,7 @@ $('guestStart').onclick=()=>{
  $('ownerSubmit').textContent='VERIFY GUEST';
  $('ownerSubmit').onclick=()=>{
   const answer=$('ownerPin').value.trim().toLowerCase();$('ownerPin').value='';
-  if(guestQuestion.a.includes(answer)){ownerMode=false;Android.beginGuestSession();history=[];$('authGate').classList.add('hidden');$('memory').style.display='none';$('model').style.display='none';$('getmodel').style.display='none';$('getvision').style.display='none';$('vision').style.display='none';$('wake').style.display='none';$('getwake').style.display='none';$('status').textContent='GUEST MODE · LIMITED ACCESS';$('history').innerHTML='';}
+  if(guestQuestion.a.includes(answer)){ownerMode=false;Android.beginGuestSession();history=[];$('authGate').classList.add('hidden');$('memory').style.display='none';$('model').style.display='none';$('getmodel').style.display='none';$('getvision').style.display='none';$('vision').style.display='none';$('wake').style.display='none';$('getwake').style.display='none';$('agents').style.display='none';$('status').textContent='GUEST MODE · LIMITED ACCESS';$('history').innerHTML='';}
   else {$('authHint').textContent='Answer incorrect. Try owner PIN or retry guest verification.';showOwnerLogin();}
  };
  $('guestStart').style.display='none';$('ownerPin').type='text';$('ownerPin').placeholder='Your answer';
@@ -111,6 +111,7 @@ window.jaaduWakeChanged=enabled=>{ $('wake').textContent=enabled?'WAKE ON':'WAKE
 window.jaaduWakeModelChanged=ready=>{refreshWakeMode();$('status').textContent=ready?'Offline wake-word model verified.':'Wake-word model not ready.'};
 $('wake').onclick=()=>{Android.toggleWakeWord();refreshWakeMode()};
 $('getwake').onclick=()=>{Android.downloadWakeWordModel();$('status').textContent='Downloading offline wake-word model…'};
+$('agents').onclick=()=>{const agents=JSON.parse(Android.agentsStatus());reply('JAADU specialist modules (shared local model):\n'+agents.map(a=>'• '+a.title).join('\n')+'\nHead Agent routes requests to specialist prompts and native tools. These are modular roles, not separate downloaded AI models.')};
 $('lang').onclick=()=>{const current=Android.getSpeechLanguage();const next=current==='hi-IN'?'en-IN':current==='en-IN'?'auto':'hi-IN';Android.setSpeechLanguage(next);refreshLanguage();$('status').textContent='Voice input language: '+(next==='hi-IN'?'Hindi':next==='en-IN'?'English (India)':'Automatic/device default')};
 $('memory').onclick=()=>{$('panel').classList.add('show');renderHistory()};
 $('quiz').onclick=()=>startQuiz();

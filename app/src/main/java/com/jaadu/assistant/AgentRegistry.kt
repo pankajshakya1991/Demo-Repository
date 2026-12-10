@@ -62,5 +62,14 @@ object AgentRegistry {
         }
     }
 
+    fun shouldCollaborate(message: String): Boolean {
+        val q = message.lowercase()
+        return listOf("multi-agent", "agent team", "agent army", "collaborate", "use agents", "sabhi agents", "agents milkar")
+            .any { q.contains(it) }
+    }
+
+    fun collaborationTeam(): List<AgentProfile> =
+        listOf(get("planner"), get("developer"), get("research"), get("memory"))
+
     fun all(): List<AgentProfile> = profiles
 }

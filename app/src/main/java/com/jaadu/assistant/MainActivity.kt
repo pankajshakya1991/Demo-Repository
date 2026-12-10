@@ -215,9 +215,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 .toString()
         }
         @JavascriptInterface fun chat(message: String, historyJson: String) {
+            val collaborate = AgentRegistry.shouldCollaborate(message)
             val profile = AgentRegistry.select(message)
-            sendToPageStatus(profile.title + " is working…")
-            localAi.chat(message.take(12000), historyJson.take(100000), profile.id) { success, result ->
+            val activeTitle = if (collaborate) "Agent Army · Head + 4 specialists" else profile.title
+            sendToPageStatus(activeTitle + " is working…")
+            localAi.chat(message.take(12000), historyJson.take(100000), if (collaborate) "collaborate" else profile.id) { success, result ->
                 runOnUiThread {
                     val callback = if (success) "jaaduAiReply" else "jaaduAiError"
                     web.evaluateJavascript("window.$callback && window.$callback(${JSONObject.quote(result)});", null)

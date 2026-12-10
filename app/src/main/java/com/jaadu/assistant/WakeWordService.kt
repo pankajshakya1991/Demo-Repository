@@ -99,7 +99,7 @@ class WakeWordService : Service() {
                 provider = "cpu"
             )
             val keywordFile = File(dir, "keywords.txt")
-            BpeTokenizer.writeKeywordFile("HEY JAADU", File(dir, "bpe.vocab"), keywordFile)
+            BpeTokenizer.writeKeywordFile(listOf("HEY JAADU", "HEY JADU"), File(dir, "bpe.vocab"), keywordFile)
             val config = KeywordSpotterConfig(
                 featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
                 modelConfig = model,

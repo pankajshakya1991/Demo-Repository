@@ -1,55 +1,60 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#030711"><title>JAADU</title>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#030711"><title>JAADU v0.4</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf7ff;font-family:Segoe UI,Arial,sans-serif}
-body{background:radial-gradient(ellipse at 50% 47%,#12385b 0,#071327 38%,#02050c 78%)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf7ff;font-family:Segoe UI,Arial,sans-serif}body{background:radial-gradient(ellipse at 50% 45%,#12385b 0,#071327 38%,#02050c 78%)}
 #stars{position:fixed;inset:0;width:100%;height:100%}.shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 25%,#0008 100%)}
-.brand{position:absolute;top:22px;left:20px;letter-spacing:4px;font-size:12px;color:#d9faff}.state{position:absolute;right:20px;top:25px;font-size:9px;letter-spacing:2px;color:#77cce3}
-.title{position:absolute;top:13%;width:100%;text-align:center;letter-spacing:8px;font-size:27px;font-weight:300;text-shadow:0 0 25px #56dfff}.sub{display:block;font-size:9px;letter-spacing:3px;color:#719db3;margin-top:9px}
-.core{position:absolute;left:50%;top:48%;width:min(78vw,410px);height:min(78vw,410px);transform:translate(-50%,-50%);border:1px solid #54dfff55;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 50px #168dff22,inset 0 0 40px #168dff14}
-.core:before,.core:after{content:"";position:absolute;inset:9%;border:1px dashed #a77aff77;border-radius:50%;animation:spin 26s linear infinite}.core:after{inset:19%;border-style:solid;border-color:#58dcff55;animation:spin 18s linear infinite reverse}
-@keyframes spin{to{transform:rotate(360deg)}}
-.orb{width:48%;height:48%;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d5ffff 0,#66edff 8%,#187bc9 28%,#142d6c 55%,#050b20 78%);box-shadow:0 0 30px #50e5ff,0 0 90px #168dff88,0 0 150px #7957ff44;animation:breathe 4s ease-in-out infinite}
-@keyframes breathe{50%{transform:scale(1.06);filter:brightness(1.3)}}
-.listening .orb{box-shadow:0 0 55px #6fffff,0 0 140px #168dff,0 0 200px #a77aff88;animation:breathe 1.2s infinite}
-.speaking .orb{filter:hue-rotate(-25deg) brightness(1.4)}
-.bottom{position:absolute;bottom:35px;width:100%;display:flex;align-items:center;flex-direction:column;gap:12px;text-align:center}
-#status{font-size:10px;letter-spacing:3px;color:#a5d9e9;min-height:16px}
-button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius:30px;padding:14px 20px;font-size:12px;letter-spacing:1px}
-#talk{width:64px;height:64px;border-radius:50%;font-size:22px;box-shadow:0 0 25px #3dcfff44}
-.controls{position:absolute;top:62px;right:14px;display:flex;gap:8px}.controls button{padding:9px 12px;font-size:10px}
-#box{position:absolute;display:none;bottom:120px;left:12px;right:12px;padding:12px;border:1px solid #4cbde966;border-radius:15px;background:#06182beF}
-#box.show{display:block}.inputrow{display:flex;gap:8px}input{min-width:0;flex:1;background:#0b1b2d;border:1px solid #31516b;border-radius:10px;padding:13px;color:white;font-size:15px}#send{border-radius:10px;background:linear-gradient(135deg,#63eaff,#9b72ff);color:#07101e;font-weight:bold}
-@media(max-height:650px){.title{top:7%}.core{width:min(65vh,330px);height:min(65vh,330px)}.bottom{bottom:15px}}
+.brand{position:absolute;top:18px;left:16px;letter-spacing:3px;font-size:11px;color:#d9faff}.state{position:absolute;right:16px;top:20px;font-size:9px;letter-spacing:2px;color:#77cce3}
+.title{position:absolute;top:11%;width:100%;text-align:center;letter-spacing:7px;font-size:27px;font-weight:300;text-shadow:0 0 25px #56dfff}.sub{display:block;font-size:9px;letter-spacing:3px;color:#719db3;margin-top:9px}
+.core{position:absolute;left:50%;top:43%;width:min(65vw,330px);height:min(65vw,330px);transform:translate(-50%,-50%);border:1px solid #54dfff55;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 50px #168dff22,inset 0 0 40px #168dff14}.core:before,.core:after{content:"";position:absolute;inset:9%;border:1px dashed #a77aff77;border-radius:50%;animation:spin 26s linear infinite}.core:after{inset:19%;border-style:solid;border-color:#58dcff55;animation:spin 18s linear infinite reverse}@keyframes spin{to{transform:rotate(360deg)}}
+.orb{width:48%;height:48%;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d5ffff 0,#66edff 8%,#187bc9 28%,#142d6c 55%,#050b20 78%);box-shadow:0 0 30px #50e5ff,0 0 90px #168dff88,0 0 150px #7957ff44;animation:breathe 4s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.06);filter:brightness(1.3)}}.listening .orb{box-shadow:0 0 55px #6fffff,0 0 140px #168dff;animation:breathe 1.2s infinite}.speaking .orb{filter:hue-rotate(-25deg) brightness(1.4)}
+.controls{position:absolute;top:55px;right:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:65%}
+button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius:24px;padding:10px 13px;font-size:10px;letter-spacing:.5px}#talk{width:62px;height:62px;border-radius:50%;font-size:22px;box-shadow:0 0 25px #3dcfff44}
+.bottom{position:absolute;bottom:18px;width:100%;display:flex;align-items:center;flex-direction:column;gap:10px;text-align:center}#status{font-size:10px;letter-spacing:2px;color:#a5d9e9;min-height:16px;padding:0 12px}
+.panel{position:absolute;display:none;bottom:105px;left:10px;right:10px;max-height:43%;overflow:auto;padding:12px;border:1px solid #4cbde966;border-radius:15px;background:#06182bf2}.panel.show{display:block}.inputrow{display:flex;gap:7px;margin-bottom:8px}input{min-width:0;flex:1;background:#0b1b2d;border:1px solid #31516b;border-radius:10px;padding:12px;color:white;font-size:14px}#send{background:linear-gradient(135deg,#63eaff,#9b72ff);color:#07101e;font-weight:bold}
+#history{font-size:12px;line-height:1.45;max-height:130px;overflow:auto;color:#c6e7f4}.entry{padding:7px 0;border-bottom:1px solid #29445b}.you{color:#70dfff}.jaadu{color:#d5c3ff}.quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.quick button{padding:7px 9px}
+@media(max-height:650px){.title{top:7%}.core{width:min(48vh,250px);height:min(48vh,250px)}.bottom{bottom:8px}.panel{max-height:38%;bottom:90px}}
 </style></head><body>
-<canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / INTELLIGENCE</div><div class="state" id="sys">SYSTEM READY</div>
-<div class="title">JAADU<span class="sub">PERSONAL INTELLIGENCE INTERFACE</span></div>
+<canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.4</div><div class="state" id="sys">LOCAL MEMORY READY</div>
+<div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
-<div class="controls"><button id="settings">⚙ SETTINGS</button><button id="type">⌨ TYPE</button></div>
-<div id="box"><div class="inputrow"><input id="command" placeholder="JAADU ko message likhein…"><button id="send">SEND</button></div></div>
-<div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">TAP TO SPEAK · TYPE A MESSAGE</small></div>
+<div class="controls"><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="type">TYPE</button></div>
+<div class="panel" id="panel"><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
+<div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">TAP TO SPEAK · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
-const $=id=>document.getElementById(id);let speakOn=true;
-function say(t){$('status').textContent=t;if(window.Android){Android.speak(t)}else if('speechSynthesis'in window){let u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}}
-function reply(t){$('core').classList.add('speaking');say(t);setTimeout(()=>$('core').classList.remove('speaking'),2200)}
-function command(q){let s=q.toLowerCase().trim();if(!s)return;
-if(/settings|सेटिंग/.test(s)){reply('Settings abhi prototype mein limited hain.');return}
-if(/stop|चुप/.test(s)){if(window.Android)Android.stopSpeaking();if('speechSynthesis'in window)speechSynthesis.cancel();$('status').textContent='STOPPED';return}
-if(/time|समय/.test(s)){reply('Abhi '+new Date().toLocaleTimeString('en-IN')+' baj rahe hain.');return}
-if(/date|तारीख/.test(s)){reply('Aaj '+new Date().toLocaleDateString('hi-IN')+' hai.');return}
+const $=id=>document.getElementById(id);let history=JSON.parse(localStorage.getItem('jaadu_history')||'[]'),quizIndex=0,quizMode=false;
+function save(){localStorage.setItem('jaadu_history',JSON.stringify(history.slice(-100)));renderHistory()}
+function renderHistory(){$('history').innerHTML=history.slice(-12).map(x=>'<div class="entry"><span class="'+(x.role==='You'?'you':'jaadu')+'">'+x.role+': </span>'+esc(x.text)+'</div>').join('')}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function say(t){$('status').textContent=t;if(window.Android)Android.speak(t);else if('speechSynthesis'in window){let u=new SpeechSynthesisUtterance(t);u.lang=/[\u0900-\u097F]/.test(t)?'hi-IN':'en-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}}
+function reply(t){history.push({role:'JAADU',text:t,at:Date.now()});save();$('core').classList.add('speaking');say(t);setTimeout(()=>$('core').classList.remove('speaking'),2500)}
+function ask(q){history.push({role:'You',text:q,at:Date.now()});save()}
+const quiz=[['भारत की राजधानी क्या है?','नई दिल्ली'],['भारत का राष्ट्रीय पशु कौन है?','बाघ'],['पानी का रासायनिक सूत्र क्या है?','H2O'],['सौरमंडल का सबसे बड़ा ग्रह कौन सा है?','बृहस्पति'],['भारत का संविधान कब लागू हुआ?','26 जनवरी 1950']];
+function startQuiz(){quizMode=true;quizIndex=Math.floor(Math.random()*quiz.length);reply('चलिए क्विज़ शुरू करते हैं। '+quiz[quizIndex][0]+' आपका जवाब क्या है?')}
+function searchWeb(q){let url='https://www.google.com/search?q='+encodeURIComponent(q);if(window.Android)Android.openWebsite(url);else location.href=url;reply('मैं इंटरनेट पर यह जानकारी खोज रहा हूँ: '+q+'. Search results browser में खुलेंगे।')}
+function command(q){q=q.trim();if(!q)return;ask(q);let s=q.toLowerCase();
+if(quizMode){let ans=quiz[quizIndex][1];if(s.includes(ans.toLowerCase())||s.includes('new delhi')||s.includes('नई दिल्ली')&&quizIndex===0){quizMode=false;reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{quizMode=false;reply('इसका सही जवाब है '+ans+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
+if(/(quiz|क्विज|प्रश्नोत्तरी)/i.test(s)){startQuiz();return}
+if(/(history|इतिहास|पुरानी बात|याद है)/i.test(s)){reply('मेरे पास इस फोन में सेव की गई पिछली '+history.filter(x=>x.role==='You').length+' user messages हैं। History बटन से देख सकते हैं।');return}
+if(/(clear history|इतिहास मिटा|history delete)/i.test(s)){history=[];save();reply('इस फोन की JAADU conversation history साफ कर दी गई।');return}
+if(/(stop|चुप|बंद करो)/i.test(s)){if(window.Android)Android.stopSpeaking();if('speechSynthesis'in window)speechSynthesis.cancel();$('status').textContent='STOPPED';return}
+if(/(time|समय)/i.test(s)){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
+if(/(date|तारीख|आज कौन सा दिन)/i.test(s)){reply('आज '+new Date().toLocaleDateString('hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' है।');return}
+if(/(search|खोज|ढूंढ|जानकारी|बताओ|क्या है|कौन है|कब हुआ|कहाँ है)/i.test(s)&&/(internet|web|google|online|पर|के बारे|के बार|जानकारी|search|खोज|ढूंढ)/i.test(s)){searchWeb(q);return}
 let sites={youtube:'https://youtube.com',gmail:'https://mail.google.com',google:'https://google.com',maps:'https://maps.google.com',github:'https://github.com',chatgpt:'https://chatgpt.com'};
-for(let [n,u] of Object.entries(sites)){if(s.includes(n)&&/(open|kholo|khol)/.test(s)){if(window.Android)Android.openWebsite(u);else window.open(u,'_blank');reply(n+' open kar raha hoon.');return}}
-let m=q.match(/(?:google|web|internet)\s*(?:par|pe)?\s*(.+?)\s*(?:search karo|search kar do|dhundo)$/i)||q.match(/search for (.+)/i);
-if(m){let u='https://google.com/search?q='+encodeURIComponent(m[1]);if(window.Android)Android.openWebsite(u);else window.open(u,'_blank');reply('Google par '+m[1]+' search kar raha hoon.');return}
-if(/hello|namaste|नमस्ते|hi jaadu/.test(s)){reply('Namaste! Main JAADU hoon. Boliye, main sun raha hoon.');return}
-reply('Aapka message mil gaya: '+q+'. Natural AI conversation ke liye AI brain integration agle version mein add hoga.')}
-$('talk').onclick=()=>{if(window.Android){$('core').classList.add('listening');$('status').textContent='LISTENING…';Android.startListening()}else{$('status').textContent='Native voice mode requires Android app'}};
+for(let [n,u] of Object.entries(sites)){if(s.includes(n)&&/(open|kholo|khol|चलाओ)/i.test(s)){if(window.Android)Android.openWebsite(u);else window.open(u,'_blank');reply(n+' खोल रहा हूँ।');return}}
+if(/(नमस्ते|namaste|hello|hi jaadu|कैसे हो)/i.test(s)){reply('नमस्ते! मैं ठीक हूँ। आप बताइए, आज क्या करना है?');return}
+if(/(तुम कौन|who are you)/i.test(s)){reply('मैं JAADU हूँ, आपका personal assistant। मैं आपकी बातचीत इस फोन में सेव रख सकता हूँ, quiz करा सकता हूँ और web search खोल सकता हूँ।');return}
+if(/(मेरा नाम|my name)/i.test(s)){let prev=history.slice(0,-1).find(x=>/मेरा नाम|my name/i.test(x.text));reply(prev?'आपने पहले अपना नाम बताया था: '+prev.text:'आपने अभी तक मुझे अपना नाम नहीं बताया।');return}
+searchWeb(q)}
+$('talk').onclick=()=>{if(window.Android){$('core').classList.add('listening');$('status').textContent='LISTENING…';Android.startListening()}else $('status').textContent='Native voice mode requires Android'};
 window.jaaduNativeResult=t=>{$('core').classList.remove('listening');$('status').textContent='PROCESSING';command(t)};
-window.jaaduNativeStatus=t=>{$('status').textContent=t};
-$('type').onclick=()=>{$('box').classList.toggle('show');if($('box').classList.contains('show'))$('command').focus()};
-$('settings').onclick=()=>reply('JAADU settings module will be expanded in a future version.');
-$('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';$('box').classList.remove('show');command(v)};
+window.jaaduNativeStatus=t=>$('status').textContent=t;
+$('type').onclick=()=>{$('panel').classList.toggle('show');$('command').focus()};
+$('memory').onclick=()=>{$('panel').classList.add('show');renderHistory()};
+$('quiz').onclick=()=>startQuiz();
+$('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';command(v)};
 $('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();$('talk').click()}});
-const c=$('stars'),x=c.getContext('2d');let w,h,pts=[];function size(){w=c.width=innerWidth;h=c.height=innerHeight;pts=Array.from({length:100},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random()*.7+.2}))}function draw(){x.clearRect(0,0,w,h);for(let p of pts){x.fillStyle='rgba(126,220,255,'+p.a+')';x.fillRect(p.x,p.y,p.r,p.r)}requestAnimationFrame(draw)}onresize=size;size();draw();
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>command(b.dataset.q));
+renderHistory();
+const c=$('stars'),x=c.getContext('2d');let w,h,pts=[];function size(){w=c.width=innerWidth;h=c.height=innerHeight;pts=Array.from({length:90},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random()*.7+.2}))}function draw(){x.clearRect(0,0,w,h);for(let p of pts){x.fillStyle='rgba(126,220,255,'+p.a+')';x.fillRect(p.x,p.y,p.r,p.r)}requestAnimationFrame(draw)}onresize=size;size();draw();
 </script></body></html>

@@ -21,6 +21,14 @@ class LocalAiEngine(context: Context) {
 
     fun isReady(): Boolean = ready
 
+    /** Clears only the active chat context; the model stays loaded. */
+    fun resetConversation() {
+        executor.execute {
+            runCatching { conversation?.close() }
+            conversation = null
+        }
+    }
+
     fun load(modelFile: File, callback: (Boolean, String) -> Unit) {
         executor.execute {
             try {

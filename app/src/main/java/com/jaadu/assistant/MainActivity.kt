@@ -120,6 +120,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 try {
                     WakeWordModelManager.ensureDownloaded(this@MainActivity) { message -> sendToPageStatus(message) }
                     sendToPageStatus("Offline wake-word model downloaded and checksum-verified.")
+                    web.post { web.evaluateJavascript("window.jaaduWakeModelChanged && window.jaaduWakeModelChanged(true);", null) }
                 } catch (error: Throwable) {
                     sendToPageStatus("Wake-word download failed: " + (error.message ?: "unknown error"))
                 }
@@ -273,6 +274,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ContextCompat.startForegroundService(this, intent)
             prefs.edit().putBoolean("wake_enabled", true).apply()
             sendToPageStatus("Wake Mode starting. Keep the ongoing notification visible.")
+            web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(true);", null) }
         }.onFailure { sendToPageStatus("Could not start Wake Mode: " + (it.message ?: "unknown error")) }
     }
 
@@ -292,6 +294,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         prefs.edit().putBoolean("wake_enabled", false).putBoolean("wake_pending", false).apply()
         runCatching { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_STOP)) }
         sendToPageStatus("Wake Mode stopped.")
+        web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(false);", null) }
     }
 
     private val wakeReceiver = object : BroadcastReceiver() {
@@ -302,7 +305,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     sendToPageStatus("Hey JAADU detected. Listening for your command…")
                     beginRecognition()
                 }
-                WakeWordService.ACTION_WAKE_ERROR -> sendToPageStatus(intent.getStringExtra("message") ?: "Wake Mode error.")
+                WakeWordService.ACTION_WAKE_ERROR -> { sendToPageStatus(intent.getStringExtra("message") ?: "Wake Mode error."); web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(false);", null) } }
             }
         }
     }
@@ -337,7 +340,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun beginRecognition() {
         pauseWakeWordService()
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { sendToPageStatus("Voice recognition is unavailable on this device"); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { sendToPageStatus("Voice recognition is unavailable on this device"); resumeWakeWordService(); return }
         recognizer?.destroy()
         val onDeviceAvailable = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
         recognizer = if (onDeviceAvailable) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this)

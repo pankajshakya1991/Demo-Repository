@@ -310,6 +310,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     beginRecognition()
                 }
                 WakeWordService.ACTION_WAKE_ERROR -> { sendToPageStatus(intent.getStringExtra("message") ?: "Wake Mode error."); web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(false);", null) } }
+                WakeWordService.ACTION_WAKE_STOPPED -> web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(false);", null) }
             }
         }
     }
@@ -320,6 +321,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val filter = IntentFilter().apply {
                 addAction(WakeWordService.ACTION_WAKE_DETECTED)
                 addAction(WakeWordService.ACTION_WAKE_ERROR)
+                addAction(WakeWordService.ACTION_WAKE_STOPPED)
             }
             ContextCompat.registerReceiver(this, wakeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             wakeReceiverRegistered = true

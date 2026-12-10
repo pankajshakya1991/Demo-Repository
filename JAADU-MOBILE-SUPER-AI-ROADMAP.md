@@ -1,0 +1,49 @@
+# JAADU Mobile Super AI v0.5
+
+## Mobile-first rule
+Complete the Android APK first. Windows PC app, PC brain and PC remote connectivity are explicitly postponed.
+
+## v0.5 work in this branch
+- Separate branch from the frozen v0.4 mobile version.
+- LiteRT-LM Android runtime integration.
+- Local model import using Android's document picker; model is copied into private app storage.
+- Model bundle signature and minimum file-size validation.
+- Local inference through LiteRT-LM (CPU backend for broad compatibility).
+- Model-powered conversation instead of hard-coded generic answer templates.
+- Recent conversation context restored into a new local model session from the app's saved chat history.
+- Hindi/English Android text-to-speech and system speech recognition retained.
+- Local date/time and explicit web-search actions remain simple phone tools.
+- Model status and RAM recommendation displayed in the app.
+
+## Initial model
+Recommended first test model: `litert-community/Gemma3-1B-IT`, file `gemma3-1b-it-int4.litertlm` (about 584 MB). The model repository is gated: users must sign in to Hugging Face and accept the Gemma terms before downloading. The app does not silently fetch or redistribute model weights. The user downloads the model and imports the file into JAADU.
+
+Model card: https://huggingface.co/litert-community/Gemma3-1B-IT
+LiteRT-LM Android guide: https://ai.google.dev/edge/litert-lm/android
+
+The published model allowlist lists 6 GB minimum device memory for this 1B model. Actual speed and reliability depend on phone chipset, RAM, Android version and available storage. A compatible model file is not included in the APK.
+
+## Android features to complete in later mobile-only increments
+1. Model download manager with resumable download and verified checksums.
+2. Wake-word listening through a user-started, visible microphone foreground service; respect Android permission and background-start restrictions.
+3. Offline speech recognition option and language selection.
+4. Native persistent memory store, user profile and memory controls.
+5. Safe tool/agent registry, planning loop, and action confirmations.
+6. Vision: image picker/camera input and compatible multimodal model support.
+7. Image generation provider interface (device model and storage dependent).
+8. Device actions through Android-supported intents/permissions; sensitive actions require confirmation.
+9. Voice owner verification plus PIN fallback; voice alone must not authorize sensitive actions.
+10. Privacy settings, backup/export/import, accessibility, performance and battery tests.
+
+## Not included / not claimed complete
+- No GPT-6 weights or proprietary OpenAI internals.
+- No guarantee of GPT-6-level capability on a phone.
+- No always-listening wake-word mode in this build.
+- Android SpeechRecognizer may use a device speech service and may require network depending on the installed service.
+- No voice biometric owner verification yet.
+- No autonomous device control, browser automation, live internet research synthesis, vision model or image-generation engine yet.
+- PC app, PC model hosting and PC/mobile remote pairing are postponed.
+
+## Build
+GitHub Actions workflow: `.github/workflows/android-apk.yml`
+Branch: `jaadu-mobile-super-ai-v0.5`

@@ -478,8 +478,10 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
     private fun beginRecognition() {
         pauseWakeWordService()
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            sendToPageStatus("Speech service unavailable. Check Android speech services and microphone permission.")
-            if (!voiceSessionActive) resumeWakeWordService()
+            voiceSessionActive = false
+            sendToPageStatus("Speech service unavailable. Enable Google Speech Services or install a Hindi/English speech recognition pack.")
+            web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
+            resumeWakeWordService()
             return
         }
         val selected = prefs.getString("speech_language", "hi-IN") ?: "hi-IN"

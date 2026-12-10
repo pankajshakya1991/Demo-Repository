@@ -39,6 +39,6 @@ Wake Mode is never started automatically at boot. Battery use and detection sens
 ## Current limitations
 - Android speech fallback may require internet if on-device recognition or language data is unavailable.
 - Image generation is not yet integrated.
-- The full autonomous multi-agent army and voice-speaker verification are not yet complete.
+- Full autonomous tool-calling/parallel agent orchestration and voice-speaker verification are not yet complete.
 - Wake-word sensitivity, vision performance, battery usage, and thermal behavior require physical-device testing.
 - Model files are downloaded separately and are not bundled into the APK.

@@ -33,6 +33,8 @@ function initAuth(){
  $('ownerSubmit').textContent=authSetup?'CREATE PIN':'UNLOCK';
  $('guestStart').style.display=authSetup?'none':'inline-block';
 }
+function showOwnerLogin(){authSetup=false;$('authTitle').textContent='OWNER LOGIN';$('authDescription').textContent='Enter your owner PIN to unlock JAADU.';$('ownerPin').type='password';$('ownerPin').maxLength=12;$('ownerPin').placeholder='••••••';$('ownerSubmit').textContent='UNLOCK';$('guestStart').style.display='inline-block';$('ownerSubmit').onclick=ownerLogin;}
+function ownerLogin(){const pin=$('ownerPin').value.trim();$('ownerPin').value='';if(Android.verifyOwnerPin(pin))unlockOwner();else $('authHint').textContent='Incorrect PIN. Try again.';}
 function unlockOwner(){ownerMode=true;history=JSON.parse(localStorage.getItem('jaadu_history')||'[]');$('authGate').classList.add('hidden');renderHistory();refreshBrain();$('status').textContent='OWNER SESSION READY'}
 $('ownerSubmit').onclick=()=>{
  const pin=$('ownerPin').value.trim();$('ownerPin').value='';
@@ -52,7 +54,7 @@ $('guestStart').onclick=()=>{
  $('ownerSubmit').onclick=()=>{
   const answer=$('ownerPin').value.trim().toLowerCase();$('ownerPin').value='';
   if(guestQuestion.a.includes(answer)){ownerMode=false;history=[];$('authGate').classList.add('hidden');$('memory').style.display='none';$('model').style.display='none';$('getmodel').style.display='none';$('status').textContent='GUEST MODE · LIMITED ACCESS';$('history').innerHTML='';}
-  else $('authHint').textContent='Answer incorrect. Ask the owner to unlock JAADU.';
+  else {$('authHint').textContent='Answer incorrect. Try owner PIN or retry guest verification.';showOwnerLogin();}
  };
  $('guestStart').style.display='none';$('ownerPin').type='text';$('ownerPin').placeholder='Your answer';
 };

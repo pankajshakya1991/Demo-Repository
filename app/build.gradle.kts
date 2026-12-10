@@ -16,6 +16,7 @@ android {
         targetSdk = 35
         versionCode = 5
         versionName = "0.5"
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

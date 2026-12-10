@@ -32,13 +32,14 @@ The published model allowlist lists 6 GB minimum device memory for this 1B model
 - Allowlisted Android actions (camera, dialer, Wi-Fi, Bluetooth, Settings, Maps) require an explicit native confirmation dialog.
 - Prefer Android on-device speech recognition when the device supports it; otherwise the app warns that the fallback speech service may require internet.
 - Optional image understanding path: import a Gemma 3n `.litertlm` model, enable the LiteRT-LM GPU vision backend, select an image, downsample it to 1024px and send it to the local model. The compact Gemma 3-1B model remains text-only. This path still needs CI and physical-device validation.
+- Offline wake-word path: sherpa-onnx keyword spotting for “Hey JAADU”, a checksum-verified small English KWS model downloaded separately, explicit owner-only start/stop controls, and a visible microphone foreground-service notification. Wake detection hands off to speech recognition and pauses KWS while the command is captured. This needs CI and real-device battery/sensitivity testing.
 - CI workflow now checks embedded JavaScript syntax and AndroidManifest XML before building the APK.
 
 These items are code-integrated but still require successful CI and on-device verification before being called fully tested.
 
 ## Remaining mobile-only work
 1. Resumable, checksum-verified model download manager; keep model weights separate from the APK.
-2. Explicit user-started wake-word foreground service using a real offline keyword-spotting model, visible notification and Android microphone restrictions.
+2. Physical-device validation of wake-word sensitivity, battery use, and Android/OEM background restrictions; the user-started foreground service and offline keyword-spotting integration are now in code.
 3. Offline voice availability checks and device speech fallback testing; Hindi, English (India), and automatic/device-default input language selection are now wired into the app.
 4. Long-term semantic memory, editable memory controls, and encrypted backup/export/restore. Current conversation history is AES-GCM encrypted in Android Keystore.
 5. A modular agent/tool registry and planning loop; keep sensitive actions behind native confirmation.

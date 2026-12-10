@@ -8,14 +8,14 @@ import java.security.MessageDigest
 
 object WakeWordModelManager {
     private const val MODEL_DIR = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
-    private data class ModelFile(val name: String, val sha256: String)
+    private data class ModelFile(val name: String, val sha256: String, val url: String)
 
     private val files = listOf(
-        ModelFile("encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "7d5a25fbc14b423074fe0c58e1be388ccf3f1a815c649980232a0c47f81875e4"),
-        ModelFile("decoder-epoch-12-avg-2-chunk-16-left-64.onnx", "f61ebd3eed3773a44d088d53dfae92dbb6aec4839f4dcaee2d402414741663a3"),
-        ModelFile("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "eae9da0c7e1e6c6a3f4cc42d167899c388f6c6701b94cb96320e4f55df79624c"),
-        ModelFile("tokens.txt", "fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53"),
-        ModelFile("bpe.model", "c8a2a0129c4ab8e463164c142f82d25649661b122c8cd0b7aab5c9e80b90ad24")
+        ModelFile("encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "7d5a25fbc14b423074fe0c58e1be388ccf3f1a815c649980232a0c47f81875e4", "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx?download=true"),
+        ModelFile("decoder-epoch-12-avg-2-chunk-16-left-64.onnx", "f61ebd3eed3773a44d088d53dfae92dbb6aec4839f4dcaee2d402414741663a3", "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/decoder-epoch-12-avg-2-chunk-16-left-64.onnx?download=true"),
+        ModelFile("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "eae9da0c7e1e6c6a3f4cc42d167899c388f6c6701b94cb96320e4f55df79624c", "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx?download=true"),
+        ModelFile("tokens.txt", "fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53", "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/tokens.txt?download=true"),
+        ModelFile("bpe.vocab", "803d32d9858e47a5f764ae58c538ea370ecb5db3d58e98a8cda0b31bf4111", "https://huggingface.co/ipsilondev/sherpa-onnx-kws-zipformer/resolve/main/en/bpe.vocab?download=true")
     )
 
     fun directory(context: Context): File =
@@ -39,7 +39,7 @@ object WakeWordModelManager {
             }
             val temp = File(dir, spec.name + ".part")
             onProgress("Downloading wake model file " + (index + 1) + "/" + files.size + "…")
-            val url = URL("https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/main/" + spec.name + "?download=true")
+            val url = URL(spec.url)
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 20_000
                 readTimeout = 90_000

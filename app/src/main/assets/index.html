@@ -19,7 +19,7 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.5</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
-<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="type">TYPE</button></div>
+<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="type">TYPE</button></div>
 <div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">LOCAL AI WHEN MODEL IS INSTALLED · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
@@ -54,7 +54,7 @@ $('guestStart').onclick=()=>{
  $('ownerSubmit').textContent='VERIFY GUEST';
  $('ownerSubmit').onclick=()=>{
   const answer=$('ownerPin').value.trim().toLowerCase();$('ownerPin').value='';
-  if(guestQuestion.a.includes(answer)){ownerMode=false;Android.beginGuestSession();history=[];$('authGate').classList.add('hidden');$('memory').style.display='none';$('model').style.display='none';$('getmodel').style.display='none';$('status').textContent='GUEST MODE · LIMITED ACCESS';$('history').innerHTML='';}
+  if(guestQuestion.a.includes(answer)){ownerMode=false;Android.beginGuestSession();history=[];$('authGate').classList.add('hidden');$('memory').style.display='none';$('model').style.display='none';$('getmodel').style.display='none';$('getvision').style.display='none';$('vision').style.display='none';$('status').textContent='GUEST MODE · LIMITED ACCESS';$('history').innerHTML='';}
   else {$('authHint').textContent='Answer incorrect. Try owner PIN or retry guest verification.';showOwnerLogin();}
  };
  $('guestStart').style.display='none';$('ownerPin').type='text';$('ownerPin').placeholder='Your answer';
@@ -93,6 +93,8 @@ window.jaaduAiError=t=>{ $('core').classList.remove('speaking');reply(t); };
 function refreshBrain(){if(!window.Android)return;try{let s=JSON.parse(Android.modelStatus());$('sys').textContent=s.ready?'LOCAL BRAIN READY':'MODEL REQUIRED';$('brainInfo').textContent=s.ready?'On-device AI is ready. Model: '+s.modelName+' · Device RAM: '+s.ramGb+' GB':'No AI model loaded. Device RAM: '+s.ramGb+' GB (recommended: 6 GB+). Import a compatible .litertlm model to enable real AI chat.';}catch(e){$('brainInfo').textContent='Could not read local AI status.'}}
 function chooseModel(){if(!ownerMode){reply('Only the owner can change the local AI model.');return}reply('Select the downloaded .litertlm model file from your phone storage. JAADU will copy it into private app storage and load it locally.');if(window.Android)Android.selectModel();}
 function getModel(){if(!ownerMode){reply('Only the owner can download or change model files.');return}if(window.Android)Android.openWebsite('https://huggingface.co/litert-community/Gemma3-1B-IT');reply('Model page opened. Sign in to Hugging Face, accept the Gemma licence, then download gemma3-1b-it-int4.litertlm (about 584 MB). Return here and tap IMPORT.');}
+function getVisionModel(){if(!ownerMode){reply('Only the owner can download or change model files.');return}if(window.Android)Android.openWebsite('https://huggingface.co/google/gemma-3n-E2B-it-litert-lm');reply('Gemma 3n is the optional multimodal model for image understanding. Its model file is about 3.66 GB and requires accepting Google Gemma terms on Hugging Face. Download the .litertlm file, return here and tap IMPORT.');}
+function chooseVision(){if(!ownerMode){reply('Vision is available only in owner mode.');return}let state;try{state=JSON.parse(Android.modelStatus())}catch(e){state={visionReady:false}}if(!state.visionReady){reply('Current model is text-only. Use GET VISION to download the optional Gemma 3n multimodal model, then IMPORT it.');return}const prompt=$('command').value.trim()||'Describe this image in Hindi. Identify the main objects and important details.';$('command').value='';ask(prompt);$('status').textContent='Select an image for JAADU to analyze…';Android.selectImage(prompt,ownerMode?JSON.stringify(history.slice(0,-1)):'[]');}
 window.jaaduModelChanged=(message,success)=>{ $('status').textContent=message;refreshBrain(); };
 $('talk').onclick=()=>{if(window.Android){$('core').classList.add('listening');$('status').textContent='LISTENING…';Android.startListening()}else $('status').textContent='Native voice mode requires Android'};
 window.jaaduNativeResult=t=>{$('core').classList.remove('listening');$('status').textContent='PROCESSING';command(t)};
@@ -101,6 +103,8 @@ $('type').onclick=()=>{$('panel').classList.toggle('show');$('command').focus()}
 $('brain').onclick=()=>{$('panel').classList.add('show');refreshBrain()};
 $('model').onclick=chooseModel;
 $('getmodel').onclick=getModel;
+$('getvision').onclick=getVisionModel;
+$('vision').onclick=chooseVision;
 $('memory').onclick=()=>{$('panel').classList.add('show');renderHistory()};
 $('quiz').onclick=()=>startQuiz();
 $('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';command(v)};

@@ -23,6 +23,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.PermissionRequest
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
@@ -111,6 +112,26 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun beginOwnerSession() { ownerSessionActive = true; localAi.resetConversation() }
         @JavascriptInterface fun beginGuestSession() { ownerSessionActive = false; localAi.resetConversation() }
         @JavascriptInterface fun getSpeechLanguage(): String = prefs.getString("speech_language", "hi-IN") ?: "hi-IN"
+        @JavascriptInterface fun isWakeWordReady(): Boolean = WakeWordModelManager.isReady(this@MainActivity)
+        @JavascriptInterface fun isWakeWordEnabled(): Boolean = prefs.getBoolean("wake_enabled", false)
+        @JavascriptInterface fun downloadWakeWordModel() {
+            if (!ownerSessionActive) { sendToPageStatus("Owner access is required to install wake-word files."); return }
+            Thread {
+                try {
+                    WakeWordModelManager.ensureDownloaded(this@MainActivity) { message -> sendToPageStatus(message) }
+                    sendToPageStatus("Offline wake-word model downloaded and checksum-verified.")
+                } catch (error: Throwable) {
+                    sendToPageStatus("Wake-word download failed: " + (error.message ?: "unknown error"))
+                }
+            }.start()
+        }
+        @JavascriptInterface fun toggleWakeWord() {
+            if (!ownerSessionActive) { sendToPageStatus("Owner access is required for Wake Mode."); return }
+            runOnUiThread {
+                if (prefs.getBoolean("wake_enabled", false)) stopWakeWordService()
+                else startWakeWordWithPermissions()
+            }
+        }
         @JavascriptInterface fun setSpeechLanguage(language: String): String {
             val normalized = when (language.lowercase(Locale.ROOT)) {
                 "en-in", "english" -> "en-IN"
@@ -222,7 +243,100 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun startWakeWordWithPermissions() {
+        if (!WakeWordModelManager.isReady(this)) {
+            sendToPageStatus("Download the offline wake-word model first using GET WAKE.")
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingWakeStart = true
+            ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.RECORD_AUDIO), 41)
+            return
+        }
+        requestWakeNotificationPermissionOrStart()
+    }
+
+    private fun requestWakeNotificationPermissionOrStart() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingWakeStart = true
+            ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 42)
+            return
+        }
+        pendingWakeStart = false
+        startWakeWordService()
+    }
+
+    private fun startWakeWordService() {
+        runCatching {
+            val intent = Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_START)
+            ContextCompat.startForegroundService(this, intent)
+            prefs.edit().putBoolean("wake_enabled", true).apply()
+            sendToPageStatus("Wake Mode starting. Keep the ongoing notification visible.")
+        }.onFailure { sendToPageStatus("Could not start Wake Mode: " + (it.message ?: "unknown error")) }
+    }
+
+    private fun pauseWakeWordService() {
+        if (prefs.getBoolean("wake_enabled", false)) {
+            runCatching { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_PAUSE)) }
+        }
+    }
+
+    private fun resumeWakeWordService() {
+        if (prefs.getBoolean("wake_enabled", false) && WakeWordModelManager.isReady(this)) {
+            runCatching { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_START)) }
+        }
+    }
+
+    private fun stopWakeWordService() {
+        prefs.edit().putBoolean("wake_enabled", false).putBoolean("wake_pending", false).apply()
+        runCatching { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_STOP)) }
+        sendToPageStatus("Wake Mode stopped.")
+    }
+
+    private val wakeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                WakeWordService.ACTION_WAKE_DETECTED -> {
+                    prefs.edit().putBoolean("wake_pending", false).apply()
+                    sendToPageStatus("Hey JAADU detected. Listening for your command…")
+                    beginRecognition()
+                }
+                WakeWordService.ACTION_WAKE_ERROR -> sendToPageStatus(intent.getStringExtra("message") ?: "Wake Mode error.")
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!wakeReceiverRegistered) {
+            val filter = IntentFilter().apply {
+                addAction(WakeWordService.ACTION_WAKE_DETECTED)
+                addAction(WakeWordService.ACTION_WAKE_ERROR)
+            }
+            ContextCompat.registerReceiver(this, wakeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            wakeReceiverRegistered = true
+        }
+    }
+
+    override fun onStop() {
+        if (wakeReceiverRegistered) {
+            runCatching { unregisterReceiver(wakeReceiver) }
+            wakeReceiverRegistered = false
+        }
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (prefs.getBoolean("wake_pending", false)) {
+            prefs.edit().putBoolean("wake_pending", false).apply()
+            beginRecognition()
+        }
+    }
+
     private fun beginRecognition() {
+        pauseWakeWordService()
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { sendToPageStatus("Voice recognition is unavailable on this device"); return }
         recognizer?.destroy()
         val onDeviceAvailable = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
@@ -234,10 +348,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() { sendToPageStatus("Processing…") }
-            override fun onError(error: Int) { sendToPageStatus("Voice input ended. Tap the mic to try again.") }
+            override fun onError(error: Int) { sendToPageStatus("Voice input ended. Tap the mic to try again."); resumeWakeWordService() }
             override fun onResults(results: Bundle?) {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 if (!text.isNullOrBlank()) sendToPage(text) else sendToPageStatus("I could not hear that clearly")
+                resumeWakeWordService()
             }
             override fun onPartialResults(partialResults: Bundle?) {
                 val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -349,8 +464,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 41 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) beginRecognition()
-        else if (requestCode == 41) sendToPageStatus("Microphone permission denied")
+        if (requestCode == 41 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            if (pendingWakeStart) requestWakeNotificationPermissionOrStart() else beginRecognition()
+        } else if (requestCode == 41) {
+            pendingWakeStart = false
+            sendToPageStatus("Microphone permission denied")
+        } else if (requestCode == 42) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingWakeStart) {
+                pendingWakeStart = false
+                startWakeWordService()
+            } else {
+                pendingWakeStart = false
+                sendToPageStatus("Notification permission is needed to show the Wake Mode foreground notification.")
+            }
+        }
     }
     override fun onDestroy() {
         recognizer?.destroy()

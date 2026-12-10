@@ -18,6 +18,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -103,6 +104,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (status == TextToSpeech.SUCCESS) {
             val result = tts?.setLanguage(Locale("hi", "IN"))
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) tts?.language = Locale.US
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) { pauseWakeWordService() }
+                override fun onDone(utteranceId: String?) { resumeWakeWordService() }
+                override fun onError(utteranceId: String?) { resumeWakeWordService() }
+                override fun onStop(utteranceId: String?, interrupted: Boolean) { resumeWakeWordService() }
+            })
         }
     }
 
@@ -150,6 +157,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             runOnUiThread {
                 val locale = if (text.any { it in '\u0900'..'\u097F' }) Locale("hi", "IN") else Locale("en", "IN")
                 tts?.language = locale
+                pauseWakeWordService()
                 tts?.speak(text.take(3000), TextToSpeech.QUEUE_FLUSH, null, "jaadu_reply")
             }
         }

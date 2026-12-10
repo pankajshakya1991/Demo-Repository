@@ -57,14 +57,14 @@ class WakeWordService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 serviceStopping = true
-                getSharedPreferences("jaadu_settings", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).apply()
+                getSharedPreferences("jaadu_mobile", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).apply()
                 stopCapture()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
             ACTION_PAUSE -> stopCapture()
             ACTION_START, null -> {
-                getSharedPreferences("jaadu_settings", MODE_PRIVATE).edit().putBoolean("wake_enabled", true).apply()
+                getSharedPreferences("jaadu_mobile", MODE_PRIVATE).edit().putBoolean("wake_enabled", true).apply()
                 startCapture()
             }
         }
@@ -152,7 +152,7 @@ class WakeWordService : Service() {
             }
         } catch (error: Throwable) {
             sendBroadcast(Intent(ACTION_WAKE_ERROR).setPackage(packageName).putExtra("message", error.message ?: "Wake-word service failed."))
-            getSharedPreferences("jaadu_settings", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).apply()
+            getSharedPreferences("jaadu_mobile", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).apply()
             stopSelf()
         } finally {
             running = false
@@ -164,7 +164,7 @@ class WakeWordService : Service() {
             runCatching { spotter?.release() }
             spotter = null
             if (!serviceStopping) {
-                val wakePending = getSharedPreferences("jaadu_settings", MODE_PRIVATE).getBoolean("wake_pending", false)
+                val wakePending = getSharedPreferences("jaadu_mobile", MODE_PRIVATE).getBoolean("wake_pending", false)
                 updateNotification(if (wakePending) "Wake word detected · tap to talk" else "Wake mode paused")
             }
         }
@@ -172,7 +172,7 @@ class WakeWordService : Service() {
 
     private fun onWakeDetected(keyword: String) {
         running = false
-        getSharedPreferences("jaadu_settings", MODE_PRIVATE).edit().putBoolean("wake_pending", true).apply()
+        getSharedPreferences("jaadu_mobile", MODE_PRIVATE).edit().putBoolean("wake_pending", true).apply()
         updateNotification("“Hey JAADU” detected · tap to talk")
         sendBroadcast(Intent(ACTION_WAKE_DETECTED).setPackage(packageName).putExtra("keyword", keyword))
     }

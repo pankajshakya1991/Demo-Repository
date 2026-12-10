@@ -28,4 +28,10 @@ class AgentRegistryTest {
     fun usesHeadAgentForGeneralChat() {
         assertEquals("head", AgentRegistry.select("Hello JAADU").id)
     }
+
+    @Test
+    fun recognizesExplicitCollaborationRequests() {
+        assertEquals(true, AgentRegistry.shouldCollaborate("Use the JAADU agent team"))
+        assertEquals(4, AgentRegistry.collaborationTeam().size)
+    }
 }

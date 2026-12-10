@@ -95,20 +95,21 @@ class WakeWordService : Service() {
                 ),
                 tokens = File(dir, "tokens.txt").absolutePath,
                 modelType = "zipformer2",
-                modelingUnit = "bpe",
-                bpeVocab = File(dir, "bpe.model").absolutePath,
                 numThreads = 2,
                 provider = "cpu"
             )
+            val keywordFile = File(dir, "keywords.txt")
+            BpeTokenizer.writeKeywordFile("HEY JAADU", File(dir, "bpe.vocab"), keywordFile)
             val config = KeywordSpotterConfig(
                 featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
                 modelConfig = model,
+                keywordsFile = keywordFile.absolutePath,
                 keywordsScore = 1.5f,
                 keywordsThreshold = 0.25f
             )
             val kws = KeywordSpotter(config = config)
             spotter = kws
-            val kwsStream = kws.createStream("HEY JAADU/HEY JADU")
+            val kwsStream = kws.createStream()
             stream = kwsStream
 
             val minBuffer = AudioRecord.getMinBufferSize(

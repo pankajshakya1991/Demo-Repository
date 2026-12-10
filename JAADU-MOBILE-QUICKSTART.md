@@ -1,10 +1,10 @@
-# JAADU Mobile — Quick Start
+# JAADU Mobile v0.6 — Quick Start
 
 ## First launch
 The current debug APK targets 64-bit ARM Android devices (arm64-v8a).
 
 1. Install the APK and open JAADU.
-2. Create and confirm a 6–12 digit owner PIN. Keep it safe; resetting it currently requires clearing app data, which also removes local models and saved history.
+2. Create and confirm a 6–12 digit owner PIN. Keep it safe; resetting it currently requires clearing app data, which also removes local models and saved history. On supported phones with enrolled biometrics, use PHONE BIOMETRIC at login; the JAADU PIN remains the fallback.
 3. Use the LANG button to choose Hindi, English (India), or automatic/device-default speech input.
 
 ## Local text AI
@@ -38,7 +38,7 @@ Wake Mode is never started automatically at boot. Battery use and detection sens
 
 ## Current limitations
 - Android speech fallback may require internet if on-device recognition or language data is unavailable.
-- Image generation is not yet integrated.
-- Full autonomous tool-calling/parallel agent orchestration and voice-speaker verification are not yet complete.
+- IMAGE LAB opens an online Gemini image-creation workspace in the browser. It requires internet and provider sign-in; image generation is not offline or embedded in JAADU yet.
+- Android phone biometrics can unlock JAADU; speaker-identity voice verification is not implemented. Full autonomous tool-calling/parallel agent orchestration is not yet complete.
 - Wake-word sensitivity, vision performance, battery usage, and thermal behavior require physical-device testing.
 - Model files are downloaded separately and are not bundled into the APK.

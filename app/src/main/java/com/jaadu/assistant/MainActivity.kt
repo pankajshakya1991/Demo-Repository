@@ -42,6 +42,8 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
     @Volatile private var ownerSessionActive = false
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
+    @Volatile private var voiceSessionActive = false
+    private var recognitionLanguages = listOf("hi-IN", "en-IN")
     private val modelPickerRequest = 52
     private val imagePickerRequest = 53
     @Volatile private var pendingImagePrompt = "Describe this image in Hindi."
@@ -111,10 +113,25 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
             val result = tts?.setLanguage(Locale("hi", "IN"))
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) tts?.language = Locale.US
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) { pauseWakeWordService() }
-                override fun onDone(utteranceId: String?) { resumeWakeWordService() }
-                override fun onError(utteranceId: String?) { resumeWakeWordService() }
-                override fun onStop(utteranceId: String?, interrupted: Boolean) { resumeWakeWordService() }
+                override fun onStart(utteranceId: String?) {
+                    pauseWakeWordService()
+                    web.post { web.evaluateJavascript("window.jaaduSpeechStarted && window.jaaduSpeechStarted();", null) }
+                }
+                override fun onDone(utteranceId: String?) {
+                    resumeWakeWordService()
+                    web.post {
+                        web.evaluateJavascript("window.jaaduSpeechFinished && window.jaaduSpeechFinished();", null)
+                        if (voiceSessionActive) web.postDelayed({ if (voiceSessionActive) beginRecognition() }, 450)
+                    }
+                }
+                override fun onError(utteranceId: String?) {
+                    resumeWakeWordService()
+                    web.post { web.evaluateJavascript("window.jaaduSpeechFinished && window.jaaduSpeechFinished();", null) }
+                }
+                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                    resumeWakeWordService()
+                    web.post { web.evaluateJavascript("window.jaaduSpeechFinished && window.jaaduSpeechFinished();", null) }
+                }
             })
         }
     }
@@ -204,11 +221,22 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun stopSpeaking() { runOnUiThread { tts?.stop() } }
         @JavascriptInterface fun startListening() {
             runOnUiThread {
+                voiceSessionActive = true
                 if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 41)
                     return@runOnUiThread
                 }
                 beginRecognition()
+            }
+        }
+        @JavascriptInterface fun stopVoiceSession() {
+            runOnUiThread {
+                voiceSessionActive = false
+                runCatching { recognizer?.cancel(); recognizer?.destroy() }
+                recognizer = null
+                tts?.stop()
+                resumeWakeWordService()
+                web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null)
             }
         }
         @JavascriptInterface fun selectImage(prompt: String, historyJson: String) {
@@ -358,7 +386,7 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun resumeWakeWordService() {
-        if (prefs.getBoolean("wake_enabled", false) && WakeWordModelManager.isReady(this)) {
+        if (!voiceSessionActive && prefs.getBoolean("wake_enabled", false) && WakeWordModelManager.isReady(this)) {
             runCatching { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_START)) }
         }
     }
@@ -417,40 +445,92 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
 
     private fun beginRecognition() {
         pauseWakeWordService()
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { sendToPageStatus("Voice recognition is unavailable on this device"); resumeWakeWordService(); return }
-        recognizer?.destroy()
-        val onDeviceAvailable = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
-        recognizer = if (onDeviceAvailable) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this)
-        sendToPageStatus(if (onDeviceAvailable) "Using on-device speech recognition" else "Offline speech is unavailable; using the device speech service, which may require internet")
-        recognizer?.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { sendToPageStatus("Listening…") }
-            override fun onBeginningOfSpeech() { sendToPageStatus("I’m listening") }
-            override fun onRmsChanged(rmsdB: Float) {}
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            sendToPageStatus("Speech service unavailable. Check Android speech services and microphone permission.")
+            if (!voiceSessionActive) resumeWakeWordService()
+            return
+        }
+        val selected = prefs.getString("speech_language", "hi-IN") ?: "hi-IN"
+        recognitionLanguages = if (selected == "en-IN") listOf("en-IN", "hi-IN") else listOf("hi-IN", "en-IN")
+        startRecognitionAttempt(0)
+    }
+
+    private fun startRecognitionAttempt(attempt: Int) {
+        if (attempt >= recognitionLanguages.size) {
+            voiceSessionActive = false
+            sendToPageStatus("Voice not detected. Check microphone permission and install Hindi/English speech recognition in phone settings, then try again.")
+            web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
+            resumeWakeWordService()
+            return
+        }
+        runCatching { recognizer?.cancel(); recognizer?.destroy() }
+        val language = recognitionLanguages[attempt]
+        val useOnDevice = attempt == 0 && Build.VERSION.SDK_INT >= 31 &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
+        val instance = if (useOnDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+            else SpeechRecognizer.createSpeechRecognizer(this)
+        recognizer = instance
+        sendToPageStatus("Listening in ${if (language == "hi-IN") "Hindi" else "English"}…")
+        instance.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { sendToPageStatus("JARVIS · LISTENING") }
+            override fun onBeginningOfSpeech() { sendToPageStatus("I’m listening…") }
+            override fun onRmsChanged(rmsdB: Float) {
+                val level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+                web.post { web.evaluateJavascript("window.jaaduAudioLevel && window.jaaduAudioLevel($level);", null) }
+            }
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() { sendToPageStatus("Processing…") }
-            override fun onError(error: Int) { sendToPageStatus("Voice input ended. Tap the mic to try again."); resumeWakeWordService() }
+            override fun onEndOfSpeech() { sendToPageStatus("Understanding your command…") }
+            override fun onError(error: Int) {
+                if (attempt + 1 < recognitionLanguages.size && voiceSessionActive || attempt + 1 < recognitionLanguages.size && !voiceSessionActive) {
+                    sendToPageStatus("Switching speech engine/language…")
+                    startRecognitionAttempt(attempt + 1)
+                } else {
+                    voiceSessionActive = false
+                    sendToPageStatus("Voice recognition error ($error). Please try again.")
+                    web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
+                    resumeWakeWordService()
+                }
+            }
             override fun onResults(results: Bundle?) {
-                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (!text.isNullOrBlank()) sendToPage(text) else sendToPageStatus("I could not hear that clearly")
-                resumeWakeWordService()
+                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!text.isNullOrBlank()) {
+                    sendToPage(text)
+                    if (!voiceSessionActive) resumeWakeWordService()
+                } else if (attempt + 1 < recognitionLanguages.size) {
+                    startRecognitionAttempt(attempt + 1)
+                } else {
+                    voiceSessionActive = false
+                    sendToPageStatus("I could not hear that clearly. Please speak a little closer to the microphone.")
+                    web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
+                    resumeWakeWordService()
+                }
             }
             override fun onPartialResults(partialResults: Bundle?) {
                 val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (!text.isNullOrBlank()) sendToPageStatus(text)
+                if (!text.isNullOrBlank()) {
+                    web.post { web.evaluateJavascript("window.jaaduNativePartialResult && window.jaaduNativePartialResult(${JSONObject.quote(text)});", null) }
+                }
             }
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            val speechLanguage = prefs.getString("speech_language", "hi-IN") ?: "hi-IN"
-            if (speechLanguage != "auto") {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage)
-            }
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1600L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
         }
-        recognizer?.startListening(intent)
+        runCatching { instance.startListening(intent) }.onFailure {
+            if (attempt + 1 < recognitionLanguages.size) startRecognitionAttempt(attempt + 1)
+            else {
+                voiceSessionActive = false
+                sendToPageStatus("Could not start microphone recognition: ${it.message ?: "unknown error"}")
+                web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
+                resumeWakeWordService()
+            }
+        }
     }
 
     private fun importModel(uri: Uri) {

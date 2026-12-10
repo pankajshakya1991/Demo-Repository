@@ -29,9 +29,7 @@ function initAuth(){
  if(!window.Android){$('authGate').classList.add('hidden');ownerMode=true;return}
  authSetup=!Android.isOwnerPinConfigured();
  $('authGate').classList.add('hidden');
- ownerMode=true;
- Android.beginOwnerSession();
- history=JSON.parse(Android.loadHistory()||'[]');
+ unlockOwner();
  $('ownerPinConfirm').style.display='block';
  $('guestStart').style.display='none';
  $('biometricLogin').style.display='none';

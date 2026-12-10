@@ -1,7 +1,7 @@
 package com.jaadu.assistant
 
 import android.Manifest
-import android.app.Activity
+import androidx.fragment.app.FragmentActivity
 import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Intent
@@ -34,7 +34,7 @@ import org.json.JSONArray
 import java.io.File
 import java.util.Locale
 
-class MainActivity : Activity(), TextToSpeech.OnInitListener {
+class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
     private lateinit var web: WebView
     private lateinit var localAi: LocalAiEngine
     private lateinit var ownerAuth: OwnerAuth

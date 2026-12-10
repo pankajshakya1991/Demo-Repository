@@ -29,15 +29,32 @@ class OwnerAuth(context: Context) {
             .let { true }
     }
 
+    @Synchronized
     fun verify(pin: String): Boolean {
         if (!pin.matches(Regex("\\d{6,12}"))) return false
+        val now = System.currentTimeMillis()
+        if (now < prefs.getLong("pin_blocked_until", 0L)) return false
         val saltText = prefs.getString("pin_salt", null) ?: return false
         val hashText = prefs.getString("pin_hash", null) ?: return false
-        return runCatching {
+        val matches = runCatching {
             val salt = Base64.decode(saltText, Base64.NO_WRAP)
             val expected = Base64.decode(hashText, Base64.NO_WRAP)
             MessageDigest.isEqual(expected, derive(pin, salt))
         }.getOrDefault(false)
+        if (matches) {
+            prefs.edit().remove("pin_failures").remove("pin_blocked_until").apply()
+            return true
+        }
+        val failures = prefs.getInt("pin_failures", 0) + 1
+        val editor = prefs.edit()
+        if (failures >= 5) {
+            editor.putInt("pin_failures", 0)
+                .putLong("pin_blocked_until", now + 60_000L)
+        } else {
+            editor.putInt("pin_failures", failures)
+        }
+        editor.apply()
+        return false
     }
 
     private fun derive(pin: String, salt: ByteArray): ByteArray {

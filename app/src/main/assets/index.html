@@ -19,38 +19,61 @@ button{border:1px solid #59dfff99;background:#0b2036;color:#bcefff;border-radius
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU / v0.6</div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI ASSISTANT · HINDI + ENGLISH</span></div>
 <div class="core" id="core"><div class="orb"></div></div>
-<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="agents">AGENTS</button><button id="collab">COLLAB</button><button id="imageLab">IMAGE LAB</button><button id="type">TYPE</button></div>
+<div class="controls"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="agents">AGENTS</button><button id="collab">COLLAB</button><button id="imageLab">IMAGE LAB</button><button id="security">PIN SETUP</button><button id="type">TYPE</button></div>
 <div class="panel" id="panel"><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
 <div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">LOCAL AI WHEN MODEL IS INSTALLED · HISTORY SAVED ON THIS PHONE</small></div>
 <script>
 const $=id=>document.getElementById(id);let history=[],quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null;
 function save(){if(!ownerMode)return;Android.saveHistory(JSON.stringify(history.slice(-100)));renderHistory()}
 function initAuth(){
- if(!window.Android){$('authHint').textContent='Native secure authentication requires the Android app.';return}
+ if(!window.Android){$('authGate').classList.add('hidden');ownerMode=true;return}
  authSetup=!Android.isOwnerPinConfigured();
- $('authTitle').textContent=authSetup?'OWNER SETUP':'OWNER LOGIN';
- $('authDescription').textContent=authSetup?'Create a 6–12 digit owner PIN. Only a salted hash is saved on this phone.':'Enter your owner PIN to unlock JAADU.';
- $('ownerSubmit').textContent=authSetup?'CREATE PIN':'UNLOCK';
- $('ownerPinConfirm').style.display=authSetup?'block':'none';
- $('guestStart').style.display=authSetup?'none':'inline-block';
- $('biometricLogin').style.display=(!authSetup && Android.isBiometricAvailable())?'inline-block':'none';
+ $('authGate').classList.add('hidden');
+ ownerMode=true;
+ Android.beginOwnerSession();
+ history=JSON.parse(Android.loadHistory()||'[]');
+ $('ownerPinConfirm').style.display='block';
+ $('guestStart').style.display='none';
+ $('biometricLogin').style.display='none';
 }
+function openPinSetup(){
+ if(!window.Android)return;
+ $('authHint').textContent='';
+ $('ownerPin').value='';$('ownerPinConfirm').value='';
+ if(Android.isOwnerPinConfigured()){
+  $('authTitle').textContent='PIN ALREADY SAVED';
+  $('authDescription').textContent='Your PIN is saved securely. JAADU currently opens without asking for it; startup lock can be enabled later.';
+  $('ownerPin').style.display='none';$('ownerPinConfirm').style.display='none';
+  $('ownerSubmit').textContent='CLOSE';$('ownerSubmit').onclick=()=>$('authGate').classList.add('hidden');
+ }else{
+  authSetup=true;
+  $('authTitle').textContent='OPTIONAL OWNER PIN';
+  $('authDescription').textContent='PIN is optional. Create a 6–12 digit PIN now, or choose NOT NOW.';
+  $('ownerPin').style.display='block';$('ownerPinConfirm').style.display='block';
+  $('ownerPin').type='password';$('ownerPin').maxLength=12;$('ownerPin').placeholder='••••••';
+  $('ownerSubmit').textContent='CREATE PIN';
+  $('ownerSubmit').onclick=createOptionalPin;
+ }
+ $('authGate').classList.remove('hidden');
+}
+function createOptionalPin(){
+ const pin=$('ownerPin').value.trim(),confirmPin=$('ownerPinConfirm').value.trim();
+ if(!/^\d{6,12}$/.test(pin)){$('authHint').textContent='PIN must contain 6–12 digits.';return}
+ if(pin!==confirmPin){$('authHint').textContent='PIN confirmation does not match.';return}
+ if(Android.createOwnerPin(pin)){
+  authSetup=false;$('authHint').textContent='PIN securely saved. JAADU is ready.';
+  $('authGate').classList.add('hidden');
+  $('ownerPin').style.display='block';$('ownerPinConfirm').style.display='block';
+ }else $('authHint').textContent='PIN setup failed. Try again.';
+}
+$('security').onclick=openPinSetup;
+$('guestStart').style.display='none';
 function showOwnerLogin(){authSetup=false;$('ownerPinConfirm').style.display='none';$('authTitle').textContent='OWNER LOGIN';$('authDescription').textContent='Enter your owner PIN to unlock JAADU.';$('ownerPin').type='password';$('ownerPin').maxLength=12;$('ownerPin').placeholder='••••••';$('ownerSubmit').textContent='UNLOCK';$('guestStart').style.display='inline-block';$('biometricLogin').style.display=Android.isBiometricAvailable()?'inline-block':'none';$('ownerSubmit').onclick=ownerLogin;}
 function ownerLogin(){const pin=$('ownerPin').value.trim();$('ownerPin').value='';if(Android.verifyOwnerPin(pin))unlockOwner();else $('authHint').textContent='Incorrect PIN. Try again.';}
 function unlockOwner(){ownerMode=true;Android.beginOwnerSession();history=JSON.parse(Android.loadHistory()||'[]');const legacy=localStorage.getItem('jaadu_history');if(history.length===0&&legacy){try{history=JSON.parse(legacy);Android.saveHistory(JSON.stringify(history.slice(-100)))}catch(e){history=[]}}localStorage.removeItem('jaadu_history');$('authGate').classList.add('hidden');renderHistory();refreshBrain();$('status').textContent='OWNER SESSION READY'}
 $('biometricLogin').onclick=()=>Android.authenticateBiometric();
 window.jaaduBiometricUnlocked=()=>unlockOwner();
-$('ownerSubmit').onclick=()=>{
- const pin=$('ownerPin').value.trim();$('ownerPin').value='';
- if(!/^\\d{6,12}$/.test(pin)){$('authHint').textContent='PIN must contain 6–12 digits.';return}
- if(authSetup){
-  const confirmPin=$('ownerPinConfirm').value.trim();$('ownerPinConfirm').value='';
-  if(pin!==confirmPin){$('authHint').textContent='PIN confirmation does not match.';return}
-  if(Android.createOwnerPin(pin)){authSetup=false;$('authHint').textContent='PIN created. JAADU unlocked.';unlockOwner()}else $('authHint').textContent='PIN setup failed. Try again.'
- }
- else if(Android.verifyOwnerPin(pin)){unlockOwner()}
- else $('authHint').textContent='Incorrect PIN. Try again.';
-};
+$('ownerSubmit').onclick=createOptionalPin;
 $('guestStart').onclick=()=>{
  const questions=[{q:'भारत की राजधानी क्या है?',a:['नई दिल्ली','new delhi']},{q:'What is 5 + 7?',a:['12','twelve']},{q:'पानी का रासायनिक सूत्र क्या है?',a:['h2o']}];
  guestQuestion=questions[Math.floor(Math.random()*questions.length)];

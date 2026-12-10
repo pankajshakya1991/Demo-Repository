@@ -1,6 +1,8 @@
 # JAADU Mobile — Quick Start
 
 ## First launch
+The current debug APK targets 64-bit ARM Android devices (arm64-v8a).
+
 1. Install the APK and open JAADU.
 2. Create and confirm a 6–12 digit owner PIN. Keep it safe; resetting it currently requires clearing app data, which also removes local models and saved history.
 3. Use the LANG button to choose Hindi, English (India), or automatic/device-default speech input.

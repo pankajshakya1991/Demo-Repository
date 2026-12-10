@@ -7,9 +7,13 @@ import java.util.Locale
 object BpeTokenizer {
     private data class Piece(val text: String, val score: Double)
 
-    fun writeKeywordFile(phrase: String, vocabularyFile: File, outputFile: File) {
-        val tokens = tokenize(phrase, vocabularyFile)
-        outputFile.writeText(tokens + " :1.5 #0.25 @hey_jaadu\n", Charsets.UTF_8)
+    fun writeKeywordFile(phrases: List<String>, vocabularyFile: File, outputFile: File) {
+        require(phrases.isNotEmpty()) { "At least one wake phrase is required." }
+        val lines = phrases.mapIndexed { index, phrase ->
+            val tag = if (index == 0) "hey_jaadu" else "hey_jadu"
+            tokenize(phrase, vocabularyFile) + " :1.5 #0.25 @" + tag
+        }
+        outputFile.writeText(lines.joinToString("\n", postfix = "\n"), Charsets.UTF_8)
     }
 
     fun tokenize(phrase: String, vocabularyFile: File): String {

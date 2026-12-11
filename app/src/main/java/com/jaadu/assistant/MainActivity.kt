@@ -99,6 +99,7 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
         web.addJavascriptInterface(JaaduBridge(), "Android")
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
+        registerWakeReceiver()
         if (modelFile.exists()) {
             localAi.load(modelFile, prefs.getBoolean("vision_enabled", false)) { success, message ->
                 web.post {
@@ -278,6 +279,35 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
                 .put("modelName", prefs.getString("model_name", "No model selected"))
                 .toString()
         }
+        private fun findInstalledApp(query: String): android.content.pm.ApplicationInfo? {
+            val wanted = query.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+            if (wanted.isBlank()) return null
+            val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+            return apps.mapNotNull { info ->
+                val label = packageManager.getApplicationLabel(info).toString()
+                val normalized = label.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+                Triple(info, normalized, label)
+            }.firstOrNull { it.second == wanted }?.first
+                ?: apps.mapNotNull { info ->
+                    val label = packageManager.getApplicationLabel(info).toString()
+                    val normalized = label.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+                    if (normalized.contains(wanted) || wanted.contains(normalized)) Triple(info, normalized, label) else null
+                }.sortedBy { it.second.length }.firstOrNull()?.first
+        }
+        private fun launchInstalledAppInternal(app: String): Boolean {
+            if (!ownerSessionActive || app.length > 100) return false
+            val target = findInstalledApp(app) ?: run {
+                sendToPageStatus("I could not find an installed app named $app.")
+                return false
+            }
+            val launch = packageManager.getLaunchIntentForPackage(target.packageName) ?: return false
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runOnUiThread {
+                runCatching { startActivity(launch) }
+                    .onFailure { sendToPageStatus("Could not open $app.") }
+            }
+            return true
+        }
         @JavascriptInterface fun chat(message: String, historyJson: String) {
             val collaborate = AgentRegistry.shouldCollaborate(message)
             val profile = AgentRegistry.select(message)
@@ -307,31 +337,29 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
-        @JavascriptInterface fun launchApp(app: String): Boolean {
-            val packages = mapOf(
-                "youtube" to "com.google.android.youtube",
-                "whatsapp" to "com.whatsapp",
-                "gmail" to "com.google.android.gm",
-                "chrome" to "com.android.chrome",
-                "google" to "com.google.android.googlequicksearchbox",
-                "maps" to "com.google.android.apps.maps",
-                "chatgpt" to "com.openai.chatgpt",
-                "github" to "com.github.android",
-                "instagram" to "com.instagram.android",
-                "facebook" to "com.facebook.katana",
-                "telegram" to "org.telegram.messenger",
-                "spotify" to "com.spotify.music",
-                "play store" to "com.android.vending"
-            )
-            val packageName = packages[app.lowercase(Locale.ROOT)] ?: return false
-            val launch = packageManager.getLaunchIntentForPackage(packageName)
-            if (launch == null) {
-                sendToPageStatus("$app is not installed on this phone.")
-                return false
-            }
+        @JavascriptInterface fun launchApp(app: String): Boolean = launchInstalledAppInternal(app)
+        @JavascriptInterface fun launchInstalledApp(app: String): Boolean = launchInstalledAppInternal(app)
+        @JavascriptInterface fun offlineAnswer(question: String): String = OfflineBrain.answer(question.take(500))
+        @JavascriptInterface fun closeJaadu() {
             runOnUiThread {
-                runCatching { startActivity(launch) }
-                    .onFailure { sendToPageStatus("Could not open $app.") }
+                stopWakeWordService()
+                voiceSessionActive = false
+                finishAndRemoveTask()
+            }
+        }
+        @JavascriptInterface fun openInstalledAppSettings(app: String): Boolean {
+            if (!ownerSessionActive) return false
+            val target = findInstalledApp(app) ?: return false
+            runOnUiThread {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Android app control")
+                    .setMessage("Android does not let JAADU force-stop another app. Open its App Info page so you can stop it manually?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Open App Info") { _, _ ->
+                        runCatching {
+                            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${target.packageName}")))
+                        }
+                    }.show()
             }
             return true
         }
@@ -435,6 +463,8 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
             when (intent?.action) {
                 WakeWordService.ACTION_WAKE_DETECTED -> {
                     prefs.edit().putBoolean("wake_pending", false).apply()
+                    voiceSessionActive = true
+                    web.post { web.evaluateJavascript("window.jaaduWakeDetected && window.jaaduWakeDetected();", null) }
                     sendToPageStatus("Hey JAADU detected. Listening for your command…")
                     beginRecognition()
                 }
@@ -444,26 +474,21 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        if (!wakeReceiverRegistered) {
-            val filter = IntentFilter().apply {
-                addAction(WakeWordService.ACTION_WAKE_DETECTED)
-                addAction(WakeWordService.ACTION_WAKE_ERROR)
-                addAction(WakeWordService.ACTION_WAKE_STOPPED)
-            }
-            ContextCompat.registerReceiver(this, wakeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-            wakeReceiverRegistered = true
+    private fun registerWakeReceiver() {
+        if (wakeReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(WakeWordService.ACTION_WAKE_DETECTED)
+            addAction(WakeWordService.ACTION_WAKE_ERROR)
+            addAction(WakeWordService.ACTION_WAKE_STOPPED)
         }
+        ContextCompat.registerReceiver(this, wakeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        wakeReceiverRegistered = true
     }
 
-    override fun onStop() {
-        if (wakeReceiverRegistered) {
-            runCatching { unregisterReceiver(wakeReceiver) }
-            wakeReceiverRegistered = false
-        }
-        super.onStop()
-    }
+    // Keep the receiver registered while the Activity is backgrounded so an active
+    // microphone foreground service can hand a detected wake word to the voice session.
+    override fun onStart() { super.onStart() }
+    override fun onStop() { super.onStop() }
 
     override fun onResume() {
         super.onResume()
@@ -527,14 +552,18 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() { sendToPageStatus("Understanding your command…") }
             override fun onError(error: Int) {
-                if (attempt + 1 < recognitionLanguages.size) {
-                    sendToPageStatus("Switching speech engine/language…")
-                    startRecognitionAttempt(attempt + 1)
+                if (!voiceSessionActive) return
+                if (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                    error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+                    error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                    sendToPageStatus("Still listening…")
+                    web.postDelayed({ if (voiceSessionActive) startRecognitionAttempt(attempt) }, 450)
+                } else if (attempt + 1 < recognitionLanguages.size) {
+                    sendToPageStatus("Trying the alternate Hindi/English speech engine…")
+                    web.postDelayed({ if (voiceSessionActive) startRecognitionAttempt(attempt + 1) }, 250)
                 } else {
-                    voiceSessionActive = false
-                    sendToPageStatus("Voice recognition error ($error). Please try again.")
-                    web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
-                    resumeWakeWordService()
+                    sendToPageStatus("Speech recognition error ($error). Retrying while voice mode remains on…")
+                    web.postDelayed({ if (voiceSessionActive) startRecognitionAttempt(0) }, 900)
                 }
             }
             override fun onResults(results: Bundle?) {
@@ -542,12 +571,10 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
                 if (!text.isNullOrBlank()) {
                     sendToPage(text)
                     if (!voiceSessionActive) resumeWakeWordService()
-                } else if (attempt + 1 < recognitionLanguages.size) {
-                    startRecognitionAttempt(attempt + 1)
+                } else if (voiceSessionActive) {
+                    sendToPageStatus("I did not catch that. Still listening…")
+                    web.postDelayed({ if (voiceSessionActive) startRecognitionAttempt(attempt) }, 350)
                 } else {
-                    voiceSessionActive = false
-                    sendToPageStatus("I could not hear that clearly. Please speak a little closer to the microphone.")
-                    web.post { web.evaluateJavascript("window.jaaduVoiceStopped && window.jaaduVoiceStopped();", null) }
                     resumeWakeWordService()
                 }
             }
@@ -691,6 +718,10 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
         recognizer?.destroy()
         tts?.stop()
         tts?.shutdown()
+        if (wakeReceiverRegistered) {
+            runCatching { unregisterReceiver(wakeReceiver) }
+            wakeReceiverRegistered = false
+        }
         localAi.close()
         web.destroy()
         super.onDestroy()

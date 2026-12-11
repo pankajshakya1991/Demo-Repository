@@ -166,7 +166,7 @@ function command(q){
  const s=q.toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ');
  const has=(...terms)=>terms.some(t=>s.includes(t));
  const wantsOpen=/(open|launch|start|show|kholo|khol|khol do|chalao|chala do|dikhao|खोलो|खोल|चालू करो|शुरू करो|दिखाओ|on karo|चालू कर)/i.test(s);
- if(quizMode){const accepted=quiz[quizIndex].a;const normalized=s.replace(/[^a-z0-9\\u0900-\\u097f]/g,'');const correct=accepted.some(a=>normalized.includes(a.toLowerCase().replace(/[^a-z0-9\\u0900-\\u097f]/g,'')));quizMode=false;if(correct){reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{reply('इसका सही जवाब है '+accepted[0]+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
+ if(quizMode){const accepted=quiz[quizIndex].a;const normalized=s.replace(/[^a-z0-9\u0900-\u097f]/g,'');const correct=accepted.some(a=>normalized.includes(a.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'')));quizMode=false;if(correct){reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{reply('इसका सही जवाब है '+accepted[0]+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
  if(has('quiz','क्विज','प्रश्नोत्तरी')){startQuiz();return}
  if(has('stop listening','stop voice','stop speaking','stop','chup','chup ho jao','band karo','रुको','चुप','बंद करो')){if(window.Android){Android.stopVoiceSession();Android.stopSpeaking()}voiceActive=false;$('talk').classList.remove('active');$('core').classList.remove('listening','thinking','speaking');$('status').textContent='VOICE SESSION STOPPED';return}
  if(has('time','समय','kitne baje')){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
@@ -204,12 +204,12 @@ function command(q){
   const opened=Android.launchApp(app[0]);if(opened){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}$('status').textContent='OPENING '+app[0].toUpperCase();$('heard').textContent=app[0].toUpperCase()+' LAUNCH REQUESTED'}else reply(app[0]+' इस फोन में installed नहीं है।');return
  }
  if(wantsOpen&&ownerMode){
-  const target=q.replace(/^(please |kindly )?(open|launch|start|show|kholo|khol do|chalao|chala do|dikhao|खोलो|खोल दो|खोल|दिखाओ)\\s+/i,'').replace(/\\s+(open|kholo|khol do|खोलो|खोल दो)$/i,'').trim();
+  const target=q.replace(/^(please |kindly )?(open|launch|start|show|kholo|khol do|chalao|chala do|dikhao|खोलो|खोल दो|खोल|दिखाओ)\s+/i,'').replace(/\s+(open|kholo|khol do|खोलो|खोल दो)$/i,'').trim();
   if(target.length>1&&target.length<80){const opened=Android.launchInstalledApp(target);if(opened){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}$('status').textContent='OPENING '+target.toUpperCase();$('heard').textContent=target.toUpperCase()+' LAUNCH REQUESTED';return}}
  }
  if(has('open browser','browser kholo','ब्राउज़र खोल','internet kholo')){if(window.Android){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}Android.openWebsite('https://www.google.com');$('status').textContent='BROWSER OPENED'}return}
  if(has('close jaadu','exit jaadu','quit jaadu','जादू बंद करो','जादू को बंद करो')){if(window.Android){Android.closeJaadu()}return}
- const closeMatch=q.match(/(?:close|quit|exit|band karo|band kar do|बंद करो|बंद कर दो)\\s+(.+)/i)||q.match(/(.+?)\\s+(?:band karo|बंद करो|बंद कर दो)/i);
+ const closeMatch=q.match(/(?:close|quit|exit|band karo|band kar do|बंद करो|बंद कर दो)\s+(.+)/i)||q.match(/(.+?)\s+(?:band karo|बंद करो|बंद कर दो)/i);
  if(closeMatch){const target=(closeMatch[1]||'').trim();if(/jaadu|जादू/i.test(target)){Android.closeJaadu();return}if(ownerMode&&Android.openInstalledAppSettings(target)){reply('Android सुरक्षा के कारण मैं दूसरी app को force-stop नहीं कर सकता। मैंने उसकी App Info खोलने का विकल्प दिया है।');}else reply('मैं उस app को पहचान नहीं पाया।');return}
  if(!window.Android){reply('Android AI service उपलब्ध नहीं है।');return}
  let modelReady=false;

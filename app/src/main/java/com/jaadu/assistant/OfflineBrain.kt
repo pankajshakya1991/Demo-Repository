@@ -13,10 +13,10 @@ object OfflineBrain {
             .replace("?", " ").replace("!", " ").replace(".", " ")
             .replace(Regex("\\s+"), " ").trim()
 
-        if (q.matches(Regex(".*\\b(what time|time now|current time|समय|कितने बजे|time batao)\\b.*"))) {
+        if (q.contains("समय") || q.contains("कितने बजे") || q.contains("time") || q.contains("kitne baje")) {
             return "अभी " + SimpleDateFormat("hh:mm a", Locale("hi", "IN")).format(Date()) + " बज रहे हैं।"
         }
-        if (q.contains("date") || q.contains("तारीख") || q.contains("आज कौन सा दिन") || q.contains("aaj ka din")) {
+        if (Regex("\\b(date|today|day)\\b").containsMatchIn(q) || q.contains("तारीख") || q.contains("आज कौन सा दिन") || q.contains("aaj ka din")) {
             return "आज " + SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("hi", "IN")).format(Date()) + " है।"
         }
         calculate(q)?.let { return it }

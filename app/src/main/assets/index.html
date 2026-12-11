@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#030711"><title>JAADU v0.8</title>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#030711"><title>JAADU v0.9</title>
 <style>
 .authgate{position:fixed;z-index:50;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#020712f5;backdrop-filter:blur(16px)}.authcard{width:min(100%,360px);padding:24px;border:1px solid #59dfff88;border-radius:20px;background:linear-gradient(160deg,#102944,#071322);box-shadow:0 0 55px #168dff33;text-align:center}.authcard h2{font-weight:400;letter-spacing:3px;margin:0 0 8px}.authcard p{font-size:12px;line-height:1.5;color:#a9cbdc}.authcard input{width:100%;margin:10px 0;text-align:center;letter-spacing:6px;font-size:20px}.authcard button{margin:5px}.authhint{min-height:32px;color:#8fdcf4;font-size:11px}.authgate.hidden{display:none}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf7ff;font-family:Segoe UI,Arial,sans-serif}body{background:radial-gradient(ellipse at 50% 45%,#12385b 0,#071327 38%,#02050c 78%)}
@@ -52,10 +52,10 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
 <div class="authgate hidden" id="authGate"><div class="authcard"><div style="font-size:10px;letter-spacing:4px;color:#7bdfff;margin-bottom:16px">JAADU · SECURE ACCESS</div><h2 id="authTitle">OWNER SETUP</h2><p id="authDescription">Create a 6–12 digit owner PIN. It stays on this phone as a salted hash.</p><input id="ownerPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" /><input id="ownerPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Confirm owner PIN" /><div class="authhint" id="authHint"></div><button id="ownerSubmit">CREATE PIN</button><button id="skipPin">NOT NOW</button><button id="biometricLogin" style="display:none">USE PHONE BIOMETRIC</button><div><button id="guestStart">GUEST ACCESS · QUIZ</button></div><div style="font-size:9px;color:#688ba3;margin-top:10px">Guest mode does not access saved owner chat history or model settings.</div><div style="font-size:9px;color:#688ba3;margin-top:7px">Keep this PIN safe. Reset currently requires clearing app data, which also removes the local model and history.</div></div></div>
 <canvas id="stars"></canvas><div class="shade"></div><div class="brand">◇ JAADU <span>NEURAL INTERFACE</span></div><div class="state" id="sys">ON-DEVICE AI · CHECKING</div>
 <div class="title">JAADU<span class="sub">PERSONAL AI · VOICE INTERFACE</span></div>
-<div class="core" id="core"><div class="orb"></div><div class="core-tag">J.A.D.U</div><div class="core-coords">NEURAL CORE · ONLINE</div></div><div class="heard" id="heard">TAP THE MIC AND SPEAK</div><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="core" id="core"><div class="orb"></div><div class="core-tag">J.A.D.U</div><div class="core-coords">NEURAL CORE · ONLINE</div></div><div class="heard" id="heard">SAY “HEY JAADU” OR TAP MIC</div><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <button class="menu-toggle" id="menuToggle" aria-label="Open settings">☷</button>
 <div class="panel" id="panel"><div class="panel-head"><span>JAADU CONTROL DECK</span><button id="closeMenu">×</button></div><div id="brainInfo" style="font-size:11px;line-height:1.5;color:#9fcfe2;margin-bottom:10px">JAADU Mobile Brain: model not loaded.</div><div class="controls" id="toolsMenu"><button id="brain">BRAIN</button><button id="getmodel">GET MODEL</button><button id="model">IMPORT</button><button id="memory">HISTORY</button><button id="quiz">QUIZ</button><button id="vision">VISION</button><button id="getvision">GET VISION</button><button id="lang">LANG HI</button><button id="wake">WAKE OFF</button><button id="getwake">GET WAKE</button><button id="agents">AGENTS</button><button id="collab">COLLAB</button><button id="imageLab">IMAGE LAB</button><button id="security">PIN SETUP</button><button id="type">TYPE</button></div><div id="history"></div><div class="inputrow"><input id="command" placeholder="JAADU ko message ya command dein…"><button id="send">SEND</button></div><div class="quick"><button data-q="आज की तारीख बताओ">Date</button><button data-q="समय बताओ">Time</button><button data-q="भारत की राजधानी क्या है?">Ask</button><button data-q="इंटरनेट पर AI news search करो">Web Search</button><button data-q="मुझे quiz खिलाओ">Quiz</button></div></div>
-<div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk" aria-label="Start voice conversation">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">VOICE SESSION · TAP MIC TO START / STOP</small></div>
+<div class="bottom"><div id="status">READY WHEN YOU ARE</div><button id="talk" aria-label="Start voice conversation">◉</button><small style="font-size:9px;letter-spacing:2px;color:#6f91a7">WAKE MODE · SAY “HEY JAADU” TO TALK</small></div>
 <script>
 const $=id=>document.getElementById(id);let history=[],quizIndex=0,quizMode=false,ownerMode=false,authSetup=false,guestQuestion=null,voiceActive=false;
 function save(){if(!ownerMode)return;Android.saveHistory(JSON.stringify(history.slice(-100)));renderHistory()}
@@ -127,15 +127,46 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function say(t){$('status').textContent=t;if(window.Android)Android.speak(t);else if('speechSynthesis'in window){let u=new SpeechSynthesisUtterance(t);u.lang=/[\u0900-\u097F]/.test(t)?'hi-IN':'en-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}}
 function reply(t){if(ownerMode){history.push({role:'JAADU',text:t,at:Date.now()});save();}$('core').classList.add('speaking');say(t);setTimeout(()=>$('core').classList.remove('speaking'),2500)}
 function ask(q){if(ownerMode){history.push({role:'You',text:q,at:Date.now()});save()}}
-const quiz=[['भारत की राजधानी क्या है?','नई दिल्ली'],['भारत का राष्ट्रीय पशु कौन है?','बाघ'],['पानी का रासायनिक सूत्र क्या है?','H2O'],['सौरमंडल का सबसे बड़ा ग्रह कौन सा है?','बृहस्पति'],['भारत का संविधान कब लागू हुआ?','26 जनवरी 1950']];
-function startQuiz(){quizMode=true;quizIndex=Math.floor(Math.random()*quiz.length);reply('चलिए क्विज़ शुरू करते हैं। '+quiz[quizIndex][0]+' आपका जवाब क्या है?')}
+const quiz=[
+ {q:'भारत की राजधानी क्या है?',a:['नई दिल्ली','new delhi','delhi']},
+ {q:'भारत का राष्ट्रीय पशु कौन है?',a:['बाघ','tiger']},
+ {q:'पानी का रासायनिक सूत्र क्या है?',a:['h2o']},
+ {q:'सौरमंडल का सबसे बड़ा ग्रह कौन सा है?',a:['बृहस्पति','jupiter']},
+ {q:'भारत का संविधान कब लागू हुआ?',a:['26 जनवरी 1950','26 january 1950','1950']},
+ {q:'भारत का राष्ट्रीय पक्षी कौन है?',a:['मोर','peacock']},
+ {q:'भारत का राष्ट्रीय फूल कौन सा है?',a:['कमल','lotus']},
+ {q:'सूर्य के सबसे पास कौन सा ग्रह है?',a:['बुध','mercury']},
+ {q:'लाल ग्रह किसे कहा जाता है?',a:['मंगल','mars']},
+ {q:'एक सप्ताह में कितने दिन होते हैं?',a:['7','सात','seven']},
+ {q:'एक वर्ष में कितने महीने होते हैं?',a:['12','बारह','twelve']},
+ {q:'मानव हृदय में कितने कक्ष होते हैं?',a:['4','चार','four']},
+ {q:'वयस्क मानव शरीर में सामान्यतः कितनी हड्डियाँ होती हैं?',a:['206']},
+ {q:'पृथ्वी का प्राकृतिक उपग्रह कौन है?',a:['चंद्रमा','moon']},
+ {q:'भारत की मुद्रा क्या है?',a:['रुपया','rupee','indian rupee']},
+ {q:'कंप्यूटर का मुख्य प्रोसेसर क्या कहलाता है?',a:['cpu']},
+ {q:'RAM किस प्रकार की memory है?',a:['temporary','अस्थायी','volatile']},
+ {q:'HTML का पूरा नाम क्या है?',a:['hypertext markup language']},
+ {q:'JavaScript मुख्य रूप से किसमें उपयोग होती है?',a:['web development','वेब डेवलपमेंट','web']},
+ {q:'सूर्य क्या है?',a:['तारा','star']},
+ {q:'दुनिया में कितने महाद्वीप हैं?',a:['7','सात','seven']},
+ {q:'दुनिया में सामान्यतः कितने महासागर माने जाते हैं?',a:['5','पाँच','पांच','five']},
+ {q:'ऑक्सीजन का रासायनिक संकेत क्या है?',a:['o']},
+ {q:'भारत का राष्ट्रगान कौन सा है?',a:['जन गण मन','jana gana mana']},
+ {q:'भारत के राष्ट्रपिता किसे कहा जाता है?',a:['महात्मा गांधी','mahatma gandhi','gandhi']},
+ {q:'2 गुणा 8 कितना होता है?',a:['16','सोलह','sixteen']},
+ {q:'15 में 9 जोड़ने पर कितना होगा?',a:['24','चौबीस','twenty four']},
+ {q:'पृथ्वी किस तारे की परिक्रमा करती है?',a:['सूर्य','sun']},
+ {q:'सबसे बड़ा स्थलीय जानवर कौन है?',a:['अफ्रीकी हाथी','हाथी','elephant']},
+ {q:'मधुमक्खी क्या बनाती है?',a:['शहद','honey']}
+];
+function startQuiz(){quizMode=true;quizIndex=Math.floor(Math.random()*quiz.length);reply('चलिए क्विज़ शुरू करते हैं। '+quiz[quizIndex].q+' आपका जवाब क्या है?')}
 function searchWeb(q){let url='https://www.google.com/search?q='+encodeURIComponent(q);if(window.Android){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}Android.openWebsite(url);$('status').textContent='WEB SEARCH OPENED';$('heard').textContent='SEARCHING: '+q.toUpperCase()}else location.href=url;}
 function command(q){
  q=String(q||'').trim();if(!q)return;ask(q);
  const s=q.toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ');
  const has=(...terms)=>terms.some(t=>s.includes(t));
  const wantsOpen=/(open|launch|start|show|kholo|khol|khol do|chalao|chala do|dikhao|खोलो|खोल|चालू करो|शुरू करो|दिखाओ|on karo|चालू कर)/i.test(s);
- if(quizMode){let ans=quiz[quizIndex][1];if(s.includes(ans.toLowerCase())||s.includes('new delhi')||(s.includes('नई दिल्ली')&&quizIndex===0)){quizMode=false;reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{quizMode=false;reply('इसका सही जवाब है '+ans+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
+ if(quizMode){const accepted=quiz[quizIndex].a;const normalized=s.replace(/[^a-z0-9\\u0900-\\u097f]/g,'');const correct=accepted.some(a=>normalized.includes(a.toLowerCase().replace(/[^a-z0-9\\u0900-\\u097f]/g,'')));quizMode=false;if(correct){reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{reply('इसका सही जवाब है '+accepted[0]+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
  if(has('quiz','क्विज','प्रश्नोत्तरी')){startQuiz();return}
  if(has('stop listening','stop voice','stop speaking','stop','chup','chup ho jao','band karo','रुको','चुप','बंद करो')){if(window.Android){Android.stopVoiceSession();Android.stopSpeaking()}voiceActive=false;$('talk').classList.remove('active');$('core').classList.remove('listening','thinking','speaking');$('status').textContent='VOICE SESSION STOPPED';return}
  if(has('time','समय','kitne baje')){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
@@ -172,12 +203,22 @@ function command(q){
   if(!ownerMode){reply('Apps खोलने के लिए owner mode चाहिए।');return}
   const opened=Android.launchApp(app[0]);if(opened){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}$('status').textContent='OPENING '+app[0].toUpperCase();$('heard').textContent=app[0].toUpperCase()+' LAUNCH REQUESTED'}else reply(app[0]+' इस फोन में installed नहीं है।');return
  }
+ if(wantsOpen&&ownerMode){
+  const target=q.replace(/^(please |kindly )?(open|launch|start|show|kholo|khol do|chalao|chala do|dikhao|खोलो|खोल दो|खोल|दिखाओ)\\s+/i,'').replace(/\\s+(open|kholo|khol do|खोलो|खोल दो)$/i,'').trim();
+  if(target.length>1&&target.length<80){const opened=Android.launchInstalledApp(target);if(opened){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}$('status').textContent='OPENING '+target.toUpperCase();$('heard').textContent=target.toUpperCase()+' LAUNCH REQUESTED';return}}
+ }
  if(has('open browser','browser kholo','ब्राउज़र खोल','internet kholo')){if(window.Android){if(voiceActive){Android.stopVoiceSession();stopVoiceUi()}Android.openWebsite('https://www.google.com');$('status').textContent='BROWSER OPENED'}return}
+ if(has('close jaadu','exit jaadu','quit jaadu','जादू बंद करो','जादू को बंद करो')){if(window.Android){Android.closeJaadu()}return}
+ const closeMatch=q.match(/(?:close|quit|exit|band karo|band kar do|बंद करो|बंद कर दो)\\s+(.+)/i)||q.match(/(.+?)\\s+(?:band karo|बंद करो|बंद कर दो)/i);
+ if(closeMatch){const target=(closeMatch[1]||'').trim();if(/jaadu|जादू/i.test(target)){Android.closeJaadu();return}if(ownerMode&&Android.openInstalledAppSettings(target)){reply('Android सुरक्षा के कारण मैं दूसरी app को force-stop नहीं कर सकता। मैंने उसकी App Info खोलने का विकल्प दिया है।');}else reply('मैं उस app को पहचान नहीं पाया।');return}
  if(!window.Android){reply('Android AI service उपलब्ध नहीं है।');return}
  let modelReady=false;
  try{modelReady=JSON.parse(Android.modelStatus()).ready===true}catch(e){}
  if(!modelReady){
-  reply('मैंने आपका command समझ लिया। Basic offline commands काम करते हैं, लेकिन general सवालों के लिए मेरा local AI brain अभी install नहीं है। Control Deck खोलकर GET MODEL और फिर IMPORT से compatible model load करें।');
+  let offline='';
+  try{offline=Android.offlineAnswer(q)||''}catch(e){}
+  if(offline){reply(offline);return}
+  reply('यह सवाल अभी मेरी offline knowledge में नहीं है। मैं basic GK, science, maths, तारीख, समय और quiz offline कर सकता हूँ। ज्यादा खुले सवालों के लिए optional local AI model import करना होगा।');
   return
  }
  $('status').textContent='JAADU IS THINKING…';
@@ -214,6 +255,7 @@ $('vision').onclick=chooseVision;
 function refreshLanguage(){if(!window.Android)return;const lang=Android.getSpeechLanguage();$('lang').textContent=lang==='en-IN'?'LANG EN':lang==='auto'?'LANG AUTO':'LANG HI'}
 function refreshWakeMode(){if(!window.Android)return;const ready=Android.isWakeWordReady(),enabled=Android.isWakeWordEnabled();$('wake').textContent=enabled?'WAKE ON':'WAKE OFF';$('getwake').style.display=ready?'none':'inline-block'}
 window.jaaduWakeChanged=enabled=>{ $('wake').textContent=enabled?'WAKE ON':'WAKE OFF';$('status').textContent=enabled?'Wake Mode active · “Hey JAADU”':'Wake Mode stopped' };
+window.jaaduWakeDetected=()=>{voiceActive=true;$('talk').classList.add('active');$('core').classList.remove('thinking','speaking');$('core').classList.add('listening');$('heard').textContent='HEY JAADU DETECTED · LISTENING';$('status').textContent='JAADU ACTIVE · SPEAK NOW'};
 window.jaaduWakeModelChanged=ready=>{refreshWakeMode();$('status').textContent=ready?'Offline wake-word model verified.':'Wake-word model not ready.'};
 $('wake').onclick=()=>{Android.toggleWakeWord();refreshWakeMode()};
 $('getwake').onclick=()=>{Android.downloadWakeWordModel();$('status').textContent='Downloading offline wake-word model…'};
@@ -226,6 +268,6 @@ $('quiz').onclick=()=>startQuiz();
 $('send').onclick=()=>{let v=$('command').value.trim();$('command').value='';command(v)};
 $('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>command(b.dataset.q));
-renderHistory();refreshBrain();initAuth();refreshLanguage();refreshWakeMode();$('status').textContent='SYSTEM READY · TAP MIC TO SPEAK';
+renderHistory();refreshBrain();initAuth();refreshLanguage();refreshWakeMode();$('status').textContent='SYSTEM READY · WAKE MODE OR MIC READY';
 const c=$('stars'),x=c.getContext('2d');let w,h,pts=[];function size(){w=c.width=innerWidth;h=c.height=innerHeight;pts=Array.from({length:90},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random()*.7+.2}))}function draw(){x.clearRect(0,0,w,h);for(let p of pts){x.fillStyle='rgba(126,220,255,'+p.a+')';x.fillRect(p.x,p.y,p.r,p.r)}requestAnimationFrame(draw)}onresize=size;size();draw();
 </script></body></html>

@@ -73,7 +73,9 @@ object OfflineBrain {
     }
 
     private fun calculate(q: String): String? {
-        val normalized = q
+        val normalized = q.replace(Regex("""(\\d+(?:\\.\\d+)?)\\s+में से\\s+(\\d+(?:\\.\\d+)?)\\s+घटाओ""")) {
+                "${it.groupValues[1]} - ${it.groupValues[2]}"
+            }
             .replace("plus", "+").replace("जोड़", "+").replace("जमा", "+")
             .replace("minus", "-").replace("घटा", "-").replace("माइनस", "-")
             .replace("multiplied by", "*").replace("multiply", "*").replace("times", "*").replace("गुणा", "*")

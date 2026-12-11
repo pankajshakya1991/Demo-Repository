@@ -468,7 +468,7 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
                     sendToPageStatus("Hey JAADU detected. Listening for your command…")
                     beginRecognition()
                 }
-                WakeWordService.ACTION_WAKE_ERROR -> { sendToPageStatus(intent.getStringExtra("message") ?: "Wake Mode error."); web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(false);", null) } }
+                WakeWordService.ACTION_WAKE_ERROR -> { voiceSessionActive = false; sendToPageStatus(intent.getStringExtra("message") ?: "Wake Mode error."); web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(false);", null) } }
                 WakeWordService.ACTION_WAKE_STOPPED -> web.post { web.evaluateJavascript("window.jaaduWakeChanged && window.jaaduWakeChanged(false);", null) }
             }
         }
@@ -494,6 +494,8 @@ class MainActivity : FragmentActivity(), TextToSpeech.OnInitListener {
         super.onResume()
         if (prefs.getBoolean("wake_pending", false)) {
             prefs.edit().putBoolean("wake_pending", false).apply()
+            voiceSessionActive = true
+            web.post { web.evaluateJavascript("window.jaaduWakeDetected && window.jaaduWakeDetected();", null) }
             beginRecognition()
         }
         val wakeEnabled = prefs.getBoolean("wake_enabled", false)

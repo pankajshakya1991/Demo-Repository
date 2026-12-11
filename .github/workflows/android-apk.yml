@@ -1,7 +1,7 @@
 name: Build JAADU Android APK
 on:
   push:
-    branches: [jaadu-mobile-super-ai-v0.5]
+    branches: [jaadu-mobile-super-ai-v0.5, jaadu-mobile-super-ai-v0.9]
   workflow_dispatch:
 concurrency:
   group: jaadu-mobile-build-${{ github.ref }}
@@ -42,7 +42,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: JAADU-Mobile-Super-AI-v0.8-debug
+          name: JAADU-Mobile-Super-AI-v0.9-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

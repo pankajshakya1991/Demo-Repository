@@ -166,7 +166,7 @@ function command(q){
  const s=q.toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ');
  const has=(...terms)=>terms.some(t=>s.includes(t));
  const wantsOpen=/(open|launch|start|show|kholo|khol|khol do|chalao|chala do|dikhao|खोलो|खोल|चालू करो|शुरू करो|दिखाओ|on karo|चालू कर)/i.test(s);
- if(quizMode){const accepted=quiz[quizIndex].a;const normalized=s.replace(/[^a-z0-9\u0900-\u097f]/g,'');const correct=accepted.some(a=>normalized.includes(a.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'')));quizMode=false;if(correct){reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{reply('इसका सही जवाब है '+accepted[0]+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
+ if(quizMode){const accepted=quiz[quizIndex].a;const normalized=s.replace(/[^a-z0-9\u0900-\u097f]/g,'');const correct=accepted.some(a=>{const value=a.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'');return value.length<3?normalized===value:normalized.includes(value)});quizMode=false;if(correct){reply('बिल्कुल सही! बहुत बढ़िया। एक और सवाल चाहिए तो बोलिए क्विज़।')}else{reply('इसका सही जवाब है '+accepted[0]+'. कोई बात नहीं, अगला सवाल पूछूँ?')}return}
  if(has('quiz','क्विज','प्रश्नोत्तरी')){startQuiz();return}
  if(has('stop listening','stop voice','stop speaking','stop','chup','chup ho jao','band karo','रुको','चुप','बंद करो')){if(window.Android){Android.stopVoiceSession();Android.stopSpeaking()}voiceActive=false;$('talk').classList.remove('active');$('core').classList.remove('listening','thinking','speaking');$('status').textContent='VOICE SESSION STOPPED';return}
  if(has('time','समय','kitne baje')){reply('अभी '+new Date().toLocaleTimeString('hi-IN')+' बज रहे हैं।');return}
